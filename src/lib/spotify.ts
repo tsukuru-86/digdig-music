@@ -18,14 +18,9 @@ export interface SpotifyArtist {
   genres: string[];
 }
 
-export async function getSpotifyAccessToken(clientId: string, clientSecret: string): Promise<string> {
-  const response = await fetch('https://accounts.spotify.com/api/token', {
+export async function getSpotifyAccessToken(): Promise<string> {
+  const response = await fetch('/api/spotify/token', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Authorization': 'Basic ' + btoa(clientId + ':' + clientSecret)
-    },
-    body: 'grant_type=client_credentials'
   });
 
   if (!response.ok) {

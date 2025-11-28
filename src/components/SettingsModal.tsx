@@ -34,7 +34,7 @@ export default function SettingsModal({ isOpen, onClose, onSave }: SettingsModal
 	if (!isOpen) return null;
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+		<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
 			<div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
 				<div className="p-6 border-b border-zinc-800 flex justify-between items-center">
 					<h2 className="text-xl font-bold text-white flex items-center gap-2">

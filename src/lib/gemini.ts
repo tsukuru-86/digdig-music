@@ -1,22 +1,6 @@
-export async function identifySongsFromImages(apiKey: string, imagesBase64: string[]): Promise<{ title: string; artist: string; explanation: string }[]> {
-	// Using the gemini-2.5-flash model as requested by the user.
-	const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
-	const parts = [
-		{ text: "Analyze these images. Identify all music tracks and artists visible. Return a JSON array of objects, where each object has 'title', 'artist', and 'explanation' properties. The 'explanation' should be written in Japanese by a knowledgeable music critic. It must include: 1) A deep dive into the song's musical characteristics. 2) The cultural context or movement it belongs to (e.g., specific scenes, eras). 3) Its place in music history or influence on other artists. Keep it concise (2-3 sentences) but dense with insight. If the artist is unknown, use 'Unknown'. Return ONLY the JSON array, no markdown formatting." },
-		...imagesBase64.map(img => ({
-			inline_data: {
-				mime_type: "image/jpeg",
-				data: img.split(',')[1] || img
-			}
-		}))
-	];
-
-	const requestBody = {
-		contents: [{
-			parts: parts
-		}]
-	};
+export async function identifySongsFromImages(imagesBase64: string[]): Promise<{ title: string; artist: string; explanation: string }[]> {
+	// Call our own API route which handles the Gemini API key securely
+	const url = '/api/gemini';
 
 	try {
 		const response = await fetch(url, {
@@ -24,7 +8,7 @@ export async function identifySongsFromImages(apiKey: string, imagesBase64: stri
 			headers: {
 				'Content-Type': 'application/json'
 			},
-			body: JSON.stringify(requestBody)
+			body: JSON.stringify({ images: imagesBase64 })
 		});
 
 		if (!response.ok) {

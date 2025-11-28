@@ -6,7 +6,7 @@ import Image from 'next/image';
 import SettingsModal from '@/components/SettingsModal';
 import { identifySongsFromImages } from '@/lib/gemini';
 import { getSpotifyAccessToken, searchTrack, SpotifyTrack } from '@/lib/spotify';
-import { API_CONFIG } from '@/config/api-config';
+
 
 interface StagedSong {
   id: string;
@@ -40,15 +40,8 @@ export default function Home() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const spotifyId = localStorage.getItem('spotify_client_id') || API_CONFIG.spotify.clientId;
-    const spotifySecret = localStorage.getItem('spotify_client_secret') || API_CONFIG.spotify.clientSecret;
-    const geminiKey = localStorage.getItem('gemini_api_key') || API_CONFIG.gemini.apiKey;
-
-    if (!spotifyId || !spotifySecret || !geminiKey) {
-      setIsSettingsOpen(true);
-    }
-  }, []);
+  // API keys are now handled server-side via API Routes.
+  // No need to check localStorage or open settings modal.
 
   // --- Image Handling ---
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,11 +104,8 @@ export default function Home() {
     setIsAnalyzing(true);
 
     try {
-      const geminiKey = localStorage.getItem('gemini_api_key') || API_CONFIG.gemini.apiKey;
-      if (!geminiKey) throw new Error('Gemini API Key missing');
-
       const imagesBase64 = uploadedImages.map(img => img.url);
-      const songs = await identifySongsFromImages(geminiKey, imagesBase64);
+      const songs = await identifySongsFromImages(imagesBase64);
 
       songs.forEach(song => addSong(song.title, song.artist, song.explanation));
     } catch (error) {
@@ -144,11 +134,7 @@ export default function Home() {
     setIsGenerating(true);
 
     try {
-      const spotifyId = localStorage.getItem('spotify_client_id') || API_CONFIG.spotify.clientId;
-      const spotifySecret = localStorage.getItem('spotify_client_secret') || API_CONFIG.spotify.clientSecret;
-      if (!spotifyId || !spotifySecret) throw new Error('Spotify Credentials missing');
-
-      const token = await getSpotifyAccessToken(spotifyId, spotifySecret);
+      const token = await getSpotifyAccessToken();
 
       const updatedSongs = await Promise.all(stagedSongs.map(async (song) => {
         if (song.spotifyId) return song;
@@ -189,13 +175,9 @@ export default function Home() {
               DigDig Music
             </span>
           </div>
-          <button
-            onClick={() => setIsSettingsOpen(true)}
-            className="p-3 hover:bg-white/5 rounded-full transition-all duration-300 hover:rotate-90 text-slate-400 hover:text-white"
-          >
-            <Settings className="w-5 h-5" />
-          </button>
         </div>
+        {/* Settings button removed as keys are managed server-side */}
+
       </nav>
       {/* Premium Background Effects */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -699,6 +681,6 @@ export default function Home() {
       />
 
 
-    </main>
+    </main >
   );
 }
