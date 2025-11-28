@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Settings, Music, Upload, X, Plus, ClipboardList, Search, Play, Trash2, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import SettingsModal from '@/components/SettingsModal';
+import LoadingOverlay from '@/components/LoadingOverlay';
 import { identifySongsFromImages } from '@/lib/gemini';
 import { getSpotifyAccessToken, searchTrack, SpotifyTrack } from '@/lib/spotify';
 
@@ -31,6 +32,7 @@ export default function Home() {
   const [inputMode, setInputMode] = useState<'manual' | 'bulk' | 'ocr'>('ocr');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [playerMode, setPlayerMode] = useState(false);
 
   // Input States
@@ -102,10 +104,25 @@ export default function Home() {
   const handleAnalyzeImages = async () => {
     if (uploadedImages.length === 0) return;
     setIsAnalyzing(true);
+    setProgress(0);
+
+    // Simulate progress for AI analysis
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) return prev;
+        return prev + Math.random() * 10;
+      });
+    }, 500);
 
     try {
       const imagesBase64 = uploadedImages.map(img => img.url);
       const songs = await identifySongsFromImages(imagesBase64);
+
+      clearInterval(progressInterval);
+      setProgress(100);
+
+      // Small delay to show 100%
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       songs.forEach(song => addSong(song.title, song.artist, song.explanation));
     } catch (error) {
@@ -113,6 +130,8 @@ export default function Home() {
       alert("Failed to analyze images. Check API key and console.");
     } finally {
       setIsAnalyzing(false);
+      setProgress(0);
+      clearInterval(progressInterval);
     }
   };
 
@@ -132,15 +151,25 @@ export default function Home() {
   const generatePlayer = async () => {
     if (stagedSongs.length === 0) return;
     setIsGenerating(true);
+    setProgress(0);
 
     try {
       const token = await getSpotifyAccessToken();
+      const total = stagedSongs.length;
+      let completed = 0;
 
       const updatedSongs = await Promise.all(stagedSongs.map(async (song) => {
-        if (song.spotifyId) return song;
+        if (song.spotifyId) {
+          completed++;
+          setProgress((completed / total) * 100);
+          return song;
+        }
 
         try {
           const track = await searchTrack(token, `${song.title} ${song.artist}`);
+          completed++;
+          setProgress((completed / total) * 100);
+
           return {
             ...song,
             status: track ? 'found' : 'not_found',
@@ -148,17 +177,26 @@ export default function Home() {
             spotifyTrack: track || undefined
           } as StagedSong;
         } catch (e) {
+          completed++;
+          setProgress((completed / total) * 100);
           return { ...song, status: 'not_found' } as StagedSong;
         }
       }));
 
       setStagedSongs(updatedSongs);
+
+      // Small delay to show 100%
+      await new Promise(resolve => setTimeout(resolve, 500));
+
       setPlayerMode(true);
     } catch (error) {
       console.error("Generation failed:", error);
       alert("Failed to generate player. Check API keys.");
     } finally {
+      // Artificial delay for debugging/UX
+      await new Promise(resolve => setTimeout(resolve, 3000));
       setIsGenerating(false);
+      setProgress(0);
     }
   };
 
@@ -177,6 +215,7 @@ export default function Home() {
           </div>
         </div>
         {/* Settings button removed as keys are managed server-side */}
+
 
       </nav>
       {/* Premium Background Effects */}
@@ -678,6 +717,17 @@ export default function Home() {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         onSave={() => { }}
+      />
+
+      <LoadingOverlay
+        isVisible={isAnalyzing}
+        message="Analyzing your images..."
+        progress={progress}
+      />
+      <LoadingOverlay
+        isVisible={isGenerating}
+        message="Generating your player..."
+        progress={progress}
       />
 
 
