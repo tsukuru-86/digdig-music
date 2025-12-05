@@ -25,7 +25,7 @@ interface StagedSong {
 interface UploadedImage {
   id: string;
   url: string;
-  file: File; e
+  file: File;
 }
 
 export default function Home() {
