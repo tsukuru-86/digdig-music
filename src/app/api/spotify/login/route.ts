@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+
+const SCOPES = [
+	'playlist-modify-public',
+	'playlist-modify-private',
+	'user-read-private',
+	'user-read-email'
+].join(' ');
+
+export async function GET() {
+	const clientId = process.env.SPOTIFY_CLIENT_ID;
+	const redirectUri = process.env.SPOTIFY_REDIRECT_URI || 'http://localhost:3000/spotify-callback';
+
+	if (!clientId) {
+		return NextResponse.json({ error: 'Spotify Client ID not configured' }, { status: 500 });
+	}
+
+	const params = new URLSearchParams({
+		response_type: 'code',
+		client_id: clientId,
+		scope: SCOPES,
+		redirect_uri: redirectUri,
+		show_dialog: 'true'
+	});
+
+	return NextResponse.json({
+		url: `https://accounts.spotify.com/authorize?${params.toString()}`
+	});
+}

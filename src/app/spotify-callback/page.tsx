@@ -1,0 +1,57 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { saveTokens } from '@/lib/spotify-user';
+import { Loader2 } from 'lucide-react';
+
+export default function SpotifyCallback() {
+	const router = useRouter();
+	const searchParams = useSearchParams();
+	const [status, setStatus] = useState('Authenticating...');
+
+	useEffect(() => {
+		const code = searchParams.get('code');
+		const error = searchParams.get('error');
+
+		if (error) {
+			setStatus('Authentication failed');
+			setTimeout(() => router.push('/'), 2000);
+			return;
+		}
+
+		if (code) {
+			exchangeCode(code);
+		}
+	}, [searchParams]);
+
+	const exchangeCode = async (code: string) => {
+		try {
+			const response = await fetch('/api/spotify/exchange', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ code })
+			});
+
+			if (!response.ok) throw new Error('Failed to exchange code');
+
+			const data = await response.json();
+			saveTokens(data);
+			setStatus('Success! Redirecting...');
+			setTimeout(() => router.push('/'), 1000);
+		} catch (error) {
+			console.error(error);
+			setStatus('Authentication failed');
+			setTimeout(() => router.push('/'), 2000);
+		}
+	};
+
+	return (
+		<div className="min-h-screen bg-[#0a0e27] flex items-center justify-center text-white">
+			<div className="text-center space-y-4">
+				<Loader2 className="w-10 h-10 animate-spin mx-auto text-indigo-500" />
+				<h1 className="text-xl font-bold">{status}</h1>
+			</div>
+		</div>
+	);
+}

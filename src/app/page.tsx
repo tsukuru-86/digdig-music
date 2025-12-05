@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Settings, Music, Upload, X, Plus, ClipboardList, Search, Play, Trash2, Loader2, Sparkles } from 'lucide-react';
+import { Music, Upload, X, Plus, ClipboardList, Search, Play, Trash2, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import SettingsModal from '@/components/SettingsModal';
+import AppHeader from '@/components/AppHeader';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import { identifySongsFromImages } from '@/lib/gemini';
 import { getSpotifyAccessToken, searchTrack, SpotifyTrack } from '@/lib/spotify';
+import { createPlaylist, addTracksToPlaylist, getUserProfile } from '@/lib/spotify-user';
+import PlaylistSelector from '@/components/PlaylistSelector';
 
 
 interface StagedSong {
@@ -22,7 +25,7 @@ interface StagedSong {
 interface UploadedImage {
   id: string;
   url: string;
-  file: File;
+  file: File; e
 }
 
 export default function Home() {
@@ -34,6 +37,9 @@ export default function Home() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [playerMode, setPlayerMode] = useState(false);
+  const [isAddingToPlaylist, setIsAddingToPlaylist] = useState(false);
+  const [showPlaylistSelector, setShowPlaylistSelector] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
   // Input States
   const [manualTitle, setManualTitle] = useState('');
@@ -200,24 +206,42 @@ export default function Home() {
     }
   };
 
+  const handleAddToPlaylistClick = async () => {
+    const user = await getUserProfile();
+    if (!user) {
+      alert('Please connect your Spotify account in the header first.');
+      return;
+    }
+    setCurrentUser(user);
+    setShowPlaylistSelector(true);
+  };
+
+  const handlePlaylistSelected = async (playlistId: string) => {
+    setShowPlaylistSelector(false);
+    setIsAddingToPlaylist(true);
+
+    try {
+      const tracksToAdd = stagedSongs.filter(s => s.spotifyId).map(s => `spotify:track:${s.spotifyId}`);
+      if (tracksToAdd.length === 0) {
+        alert('No Spotify tracks found to add.');
+        return;
+      }
+
+      await addTracksToPlaylist(playlistId, tracksToAdd);
+      alert('Successfully added tracks to playlist!');
+    } catch (error) {
+      console.error('Failed to add to playlist:', error);
+      alert('Failed to add to playlist. Please try again.');
+    } finally {
+      setIsAddingToPlaylist(false);
+    }
+  };
+
   return (
     <main className="min-h-screen bg-[#0a0e27] text-white relative overflow-x-hidden font-['Inter',sans-serif] selection:bg-violet-500/30">
       {/* Top Navigation Header */}
-      <nav className="fixed top-0 left-0 right-0 z-50 px-6 py-4 bg-[#0a0e27]/80 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">
-              DigDig Music
-            </span>
-          </div>
-        </div>
-        {/* Settings button removed as keys are managed server-side */}
-
-
-      </nav>
+      {/* Top Navigation Header */}
+      <AppHeader onOpenSettings={() => setIsSettingsOpen(true)} />
       {/* Premium Background Effects */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {/* Animated Gradient Orbs */}
@@ -248,7 +272,7 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="max-w-5xl mx-auto relative z-10 pt-28 pb-20 px-6">
+      <div className="w-[95%] lg:w-[60%] mx-auto relative z-10 pt-64 pb-20 px-6">
         {/* Main App Card */}
         <div className="premium-card rounded-[40px] p-8 md:p-12 border border-white/10 shadow-2xl bg-[#0f1729]/40 backdrop-blur-xl">
           {/* Header inside Card */}
@@ -274,8 +298,22 @@ export default function Home() {
                   <X className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
                   <span className="font-semibold">Back to Editor</span>
                 </button>
-                <div className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-violet-400 to-blue-400">
-                  Your Generated Playlist
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={handleAddToPlaylistClick}
+                    disabled={isAddingToPlaylist}
+                    className="px-6 py-3 bg-[#1DB954] hover:bg-[#1ed760] text-black font-bold rounded-full transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isAddingToPlaylist ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Plus className="w-5 h-5" />
+                    )}
+                    Add to Spotify
+                  </button>
+                  <div className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-violet-400 to-blue-400">
+                    Your Generated Playlist
+                  </div>
                 </div>
               </div>
 
@@ -730,6 +768,14 @@ export default function Home() {
         progress={progress}
       />
 
+
+      {showPlaylistSelector && currentUser && (
+        <PlaylistSelector
+          userId={currentUser.id}
+          onSelect={handlePlaylistSelected}
+          onClose={() => setShowPlaylistSelector(false)}
+        />
+      )}
 
     </main >
   );
