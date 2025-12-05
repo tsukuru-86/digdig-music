@@ -3,11 +3,7 @@
 import { useEffect, useState } from 'react';
 import { LogOut, User, Music } from 'lucide-react';
 
-declare global {
-  interface Window {
-    MusicKit?: any;
-  }
-}
+
 
 interface AppleMusicAuthProps {
   onLoginChange?: (isLoggedIn: boolean) => void;
@@ -65,7 +61,7 @@ export default function AppleMusicAuth({ onLoginChange, compact = false }: Apple
     const developerToken = process.env.NEXT_PUBLIC_APPLE_DEVELOPER_TOKEN;
     console.log('Developer token exists:', !!developerToken);
     console.log('Token length:', developerToken?.length);
-    
+
     if (!developerToken) {
       alert('Apple Music developer token is missing. Set NEXT_PUBLIC_APPLE_DEVELOPER_TOKEN in .env.local');
       return;
@@ -75,18 +71,18 @@ export default function AppleMusicAuth({ onLoginChange, compact = false }: Apple
       console.log('Loading MusicKit script...');
       await loadMusicKitScript();
       console.log('MusicKit loaded, configuring...');
-      
+
       await window.MusicKit.configure({
         developerToken,
         app: { name: 'ScanPlay', build: '1.0.0' }
       });
-      
+
       const music = window.MusicKit.getInstance();
       console.log('MusicKit instance created, authorizing...');
-      
+
       const musicUserToken = await music.authorize();
       console.log('Authorization result:', !!musicUserToken);
-      
+
       if (musicUserToken) {
         localStorage.setItem(STORAGE_KEY, musicUserToken);
         setUserName('Apple Music');
