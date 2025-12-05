@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 const SCOPES = [
 	'playlist-modify-public',
 	'playlist-modify-private',
+	'playlist-read-private',
+	'playlist-read-collaborative',
 	'user-read-private',
 	'user-read-email'
 ].join(' ');
