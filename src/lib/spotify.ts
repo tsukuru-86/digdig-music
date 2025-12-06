@@ -1,7 +1,7 @@
 export interface SpotifyTrack {
   id: string;
   name: string;
-  artists: { name: string }[];
+  artists: { id: string; name: string }[];
   album: {
     name: string;
     images: { url: string }[];
@@ -16,6 +16,20 @@ export interface SpotifyArtist {
   name: string;
   images: { url: string }[];
   genres: string[];
+}
+
+export async function getArtist(accessToken: string, artistId: string): Promise<SpotifyArtist | null> {
+  const response = await fetch(`https://api.spotify.com/v1/artists/${artistId}`, {
+    headers: {
+      'Authorization': 'Bearer ' + accessToken
+    }
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  return await response.json();
 }
 
 export async function getSpotifyAccessToken(): Promise<string> {

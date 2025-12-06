@@ -669,3 +669,406 @@ body {
   align-items: center;
   justify-content: center;
 }
+
+/* Lore card (card-game inspired) */
+.lore-card {
+  position: relative;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.16), transparent 35%),
+    radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.12), transparent 35%),
+    linear-gradient(140deg, rgba(10, 14, 39, 0.9), rgba(15, 24, 55, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.25rem;
+  padding: 1.25rem 1.1rem 1rem;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.lore-card::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 65%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.18), transparent 45%);
+  filter: blur(20px);
+  opacity: 0.7;
+  z-index: 0;
+}
+
+.lore-card::after {
+  content: '';
+  position: absolute;
+  inset: auto -25% -45% -25%;
+  height: 70%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 48%);
+  filter: blur(24px);
+  opacity: 0.6;
+  z-index: 0;
+}
+
+.lore-card__header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.lore-rarity-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fefce8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(234, 179, 8, 0.2), rgba(99, 102, 241, 0.18));
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.lore-rarity {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #fbbf24;
+  text-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
+}
+
+.lore-card__text {
+  position: relative;
+  z-index: 1;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  font-weight: 500;
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.35);
+}
+
+.lore-divider {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  opacity: 0.8;
+}
+
+.lore-divider span {
+  flex: 1;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+/* Icon circle button (shared) - 変更なし */
+.icon-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.6));
+  color: #e2e8f0;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.2s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.icon-circle-btn:hover {
+  transform: translateY(-1px) scale(1.03);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+}
+
+.icon-circle-btn:active {
+  transform: scale(0.98);
+}
+
+.icon-circle-btn-danger {
+  background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.12), rgba(0, 0, 0, 0.7));
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecdd3;
+}
+
+.icon-circle-btn-danger:hover {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #ffe4e6;
+  box-shadow: 0 15px 35px rgba(248, 113, 113, 0.25);
+}
+
+/* Shazam-style card */
+.shazam-card {
+  position: relative;
+  border-radius: 2rem;
+  padding: 0;
+  background-color: #0a0f24;
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  isolation: isolate;
+  border: none;
+  overflow: hidden;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    0 0 40px rgba(255, 255, 255, 0.03);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.shazam-card:hover {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(255, 255, 255, 0.06);
+}
+
+/* Image-adaptive gradient overlay - 画像から自然にフェード */
+.shazam-card__overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 2rem;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 25%,
+    rgba(10, 14, 39, 0.3) 40%,
+    rgba(10, 14, 39, 0.6) 55%,
+    rgba(10, 14, 39, 0.85) 70%,
+    rgba(10, 14, 39, 0.95) 85%,
+    #0a0e27 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Surface shimmer overlay (内部用) */
+.shazam-card__content::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.04) 44%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.04) 56%,
+    transparent 100%
+  );
+  transform: translateX(-100%) rotate(12deg);
+  animation: luxuryShimmer 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 10;
+  mix-blend-mode: overlay;
+}
+
+@keyframes luxuryShimmer {
+  0% {
+    transform: translateX(-100%) rotate(12deg);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateX(200%) rotate(12deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(-100%) rotate(12deg);
+    opacity: 0.4;
+  }
+}
+
+/* Content wrapper with top padding for artwork */
+.shazam-card__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.5rem;
+  padding-top: 14rem;
+  border-radius: 2rem;
+  overflow: hidden;
+}
+
+/* Header aligned to bottom for stability */
+.shazam-card__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.shazam-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.shazam-card__cover {
+  position: relative;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 0 20px rgba(99, 102, 241, 0.12),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  border: none;
+  flex-shrink: 0;
+}
+
+.shazam-card__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+  line-height: 1.2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.shazam-card__artist {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  opacity: 0.9;
+}
+
+.shazam-card__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: linear-gradient(140deg, #22d3ee, #8b5cf6);
+  color: #0b1020;
+  box-shadow:
+    0 14px 32px rgba(139, 92, 246, 0.4),
+    0 0 30px rgba(34, 211, 238, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: none;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.shazam-card__play::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(
+    110deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 60%
+  );
+  animation: playShimmer 3s ease-in-out infinite;
+}
+
+@keyframes playShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shazam-card__play:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow:
+    0 20px 40px rgba(139, 92, 246, 0.5),
+    0 0 50px rgba(34, 211, 238, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.shazam-card__pill {
+  align-self: flex-start;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fef9c3;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(234, 179, 8, 0.25), rgba(99, 102, 241, 0.22));
+  box-shadow:
+    0 8px 20px rgba(234, 179, 8, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  margin-bottom: 0.5rem;
+}
+
+.shazam-card__text {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: #e2e8f0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.shazam-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.shazam-card__badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c7d2fe;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.18);
+  border: none;
+  box-shadow:
+    0 6px 16px rgba(99, 102, 241, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.shazam-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #e0f2fe;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.09);
+  border: none;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.shazam-card__link:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+}

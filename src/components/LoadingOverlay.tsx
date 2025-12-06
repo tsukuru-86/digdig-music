@@ -270,39 +270,39 @@ export default function LoadingOverlay({ isVisible, message, progress }: Loading
 				bottom: 0
 			}}
 		>
-			<div className="relative flex flex-col items-center" style={{ width: '320px' }}>
+			<div className="relative flex flex-col items-center" style={{ width: '360px' }}>
 				{/* Morphing Topology */}
 				<div className="mb-8">
 					<MorphingTopology />
 				</div>
 
 				{/* Text */}
-				<h3 className="text-2xl font-bold text-white mb-2 text-center">{message}</h3>
-				<p className="text-sm text-slate-400 mb-6">AI is analyzing your music...</p>
+				<h3 className="text-2xl font-bold text-white mb-2 text-center tracking-tight">{message}</h3>
+				<p className="text-sm text-slate-300/80 mb-6">AI is analyzing your music. Please keep this tab open.</p>
 
 				{/* Progress Bar */}
 				{typeof progress === 'number' && (
-					<div className="w-full mt-4">
-						<div className="flex justify-between text-xs text-slate-400 mb-2 font-mono">
-							<span className="flex items-center gap-1.5">
-								<span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
-								PROCESSING
-							</span>
-							<span className="text-violet-400 font-bold text-sm">{Math.round(progress)}%</span>
+					<div className="w-full mt-2 space-y-3">
+						<div className="flex items-center justify-between text-xs text-slate-300/80 font-semibold tracking-wide">
+							<div className="flex items-center gap-2">
+								<span className="w-2 h-2 rounded-full bg-gradient-to-r from-indigo-400 to-cyan-300 animate-pulse" />
+								<span className="uppercase tracking-[0.18em] text-[10px] text-slate-400">processing</span>
+								<span className="text-[10px] text-slate-500">Do not close</span>
+							</div>
+							<span className="text-sm font-semibold text-indigo-100">{Math.round(progress)}%</span>
 						</div>
-						<div className="h-3 bg-black/40 rounded-full overflow-hidden border border-violet-500/30 shadow-inner">
+
+						<div className="h-3 rounded-full bg-white/5 border border-white/10 overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.35)] relative">
+							<div className="absolute inset-0 opacity-30 bg-gradient-to-r from-indigo-500/20 via-fuchsia-500/15 to-cyan-400/20 animate-pulse" />
 							<div
 								className="h-full rounded-full transition-all duration-300 ease-out relative overflow-hidden"
-								style={{ 
-									width: `${progress}%`,
-									background: 'linear-gradient(90deg, #6366f1, #8b5cf6, #a855f7, #c084fc)'
-								}}
+								style={{ width: `${progress}%`, background: 'linear-gradient(90deg, #818cf8, #a78bfa, #22d3ee)' }}
 							>
-								<div 
+								<div
 									className="absolute inset-0"
 									style={{
-										background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%)',
-										animation: 'shimmer 1.5s infinite'
+										background: 'linear-gradient(110deg, transparent 0%, rgba(255,255,255,0.55) 50%, transparent 100%)',
+										animation: 'shimmer 1.8s linear infinite'
 									}}
 								/>
 							</div>

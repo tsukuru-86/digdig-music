@@ -8,7 +8,7 @@ import LoadingOverlay from '@/components/LoadingOverlay';
 import SpotifyAuth from '@/components/SpotifyAuth';
 import AppleMusicAuth from '@/components/AppleMusicAuth';
 import { identifySongsFromImages } from '@/lib/gemini';
-import { getSpotifyAccessToken, searchTrack, SpotifyTrack } from '@/lib/spotify';
+import { getSpotifyAccessToken, getArtist, searchArtist, searchTrack, SpotifyTrack } from '@/lib/spotify';
 import { createPlaylist, addTracksToPlaylist, getUserProfile } from '@/lib/spotify-user';
 import PlaylistSelector from '@/components/PlaylistSelector';
 
@@ -20,6 +20,7 @@ interface StagedSong {
   explanation?: string;
   spotifyId?: string;
   spotifyTrack?: SpotifyTrack;
+  genre?: string;
   status: 'pending' | 'searching' | 'found' | 'not_found';
 }
 
@@ -177,11 +178,28 @@ export default function Home() {
           completed++;
           setProgress((completed / total) * 100);
 
+          let genre: string | undefined;
+          if (track?.artists?.[0]) {
+            const primaryArtist = track.artists[0];
+            try {
+              // Prefer direct artist lookup by id for more reliable genres
+              const artistById = primaryArtist.id ? await getArtist(token, primaryArtist.id) : null;
+              const artistBySearch = !artistById && primaryArtist.name ? await searchArtist(token, primaryArtist.name) : null;
+              const artist = artistById || artistBySearch;
+              if (artist?.genres?.length) {
+                genre = artist.genres.slice(0, 2).join(' / ');
+              }
+            } catch (e) {
+              console.warn('Genre fetch failed', e);
+            }
+          }
+
           return {
             ...song,
             status: track ? 'found' : 'not_found',
             spotifyId: track?.id,
-            spotifyTrack: track || undefined
+            spotifyTrack: track || undefined,
+            genre
           } as StagedSong;
         } catch (e) {
           completed++;
@@ -296,36 +314,64 @@ export default function Home() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {stagedSongs.filter(s => s.spotifyId).map((song, i) => (
-                  <div
-                    key={song.id}
-                    className="premium-card rounded-[32px] p-4 hover:scale-[1.02] transition-all duration-500"
-                    style={{ animationDelay: `${i * 100}ms` }}
-                  >
-                    <div className="spotify-frame-shell">
-                      <iframe
-                        src={`https://open.spotify.com/embed/track/${song.spotifyId}?utm_source=generator&theme=0`}
-                        width="100%"
-                        height="352"
-                        frameBorder="0"
-                        allowFullScreen
-                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                        loading="lazy"
-                        className="w-full"
-                      />
-                    </div>
-                    {song.explanation && (
-                      <div className="p-6 bg-[#0f1729]/80 backdrop-blur-md border-t border-white/5">
-                        <div className="flex items-start gap-3">
-                          <Sparkles className="w-5 h-5 text-violet-400 shrink-0 mt-0.5" />
-                          <p className="text-sm text-slate-300 leading-relaxed font-light">
-                            {song.explanation}
-                          </p>
+                {stagedSongs.filter(s => s.spotifyId).map((song, i) => {
+                  const coverUrl = song.spotifyTrack?.album?.images?.[0]?.url;
+                  const spotifyLink = song.spotifyTrack?.external_urls?.spotify;
+
+                  return (
+                    <div
+                      key={song.id}
+                      className="shazam-card"
+                      style={{ animationDelay: `${i * 100}ms`, backgroundImage: coverUrl ? `url(${coverUrl})` : undefined }}
+                    >
+                      <div className="shazam-card__overlay" />
+                      <div className="shazam-card__content">
+                        <div className="shazam-card__header">
+                          <div className="shazam-card__meta">
+                            <div className="shazam-card__cover">
+                              {coverUrl && (
+                                <Image src={coverUrl} alt={song.title} fill sizes="96px" className="object-cover" />
+                              )}
+                            </div>
+                            <div>
+                              <div className="shazam-card__title">{song.title}</div>
+                              <div className="shazam-card__artist">{song.artist}</div>
+                            </div>
+                          </div>
+                          {spotifyLink && (
+                            <a
+                              href={spotifyLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="shazam-card__play"
+                              aria-label="Open in Spotify"
+                            >
+                              <Play className="w-5 h-5" />
+                            </a>
+                          )}
                         </div>
+
+                        {song.genre && (
+                          <div className="shazam-card__pill">{song.genre}</div>
+                        )}
+
+                        {song.explanation && (
+                          <p className="shazam-card__text">{song.explanation}</p>
+                        )}
+
+                        {spotifyLink && (
+                          <div className="shazam-card__footer">
+                            <div className="shazam-card__badge">Spotify</div>
+                            <a href={spotifyLink} target="_blank" rel="noreferrer" className="shazam-card__link">
+                              Listen
+                              <ArrowUpRight className="w-4 h-4" />
+                            </a>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -389,9 +435,9 @@ export default function Home() {
                               e.stopPropagation();
                               removeImage(img.id);
                             }}
-                            className="p-1.5 bg-red-500/80 backdrop-blur-md text-white rounded-lg hover:bg-red-500 transition-all"
+                            className="icon-circle-btn icon-circle-btn-danger"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
