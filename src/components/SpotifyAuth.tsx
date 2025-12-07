@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { LogOut, User, Check } from 'lucide-react';
+import { LogOut, User, Music2 } from 'lucide-react';
 import { getUserProfile, clearTokens, getValidAccessToken } from '@/lib/spotify-user';
 
 interface SpotifyAuthProps {
@@ -39,12 +39,8 @@ export default function SpotifyAuth({ onLoginChange, compact = false }: SpotifyA
 		setLoading(false);
 	};
 
-	const handleLogin = async () => {
-		const response = await fetch('/api/spotify/login');
-		const data = await response.json();
-		if (data.url) {
-			window.location.href = data.url;
-		}
+	const handleLogin = () => {
+		window.location.href = '/api/spotify/login';
 	};
 
 	const handleLogout = () => {
@@ -57,31 +53,44 @@ export default function SpotifyAuth({ onLoginChange, compact = false }: SpotifyA
 
 	if (user) {
 		return (
-			<div className="flex items-center gap-2.5 bg-[#1DB954]/10 rounded-full pl-1.5 pr-3 py-1 border border-[#1DB954]/30 backdrop-blur-sm">
-				<div className="relative">
+			<div className="relative group">
+				{/* User Avatar */}
+				<button
+					className="relative w-5 h-5 rounded-full overflow-hidden ring-1 ring-[#1DB954]/40 hover:ring-[#1DB954]/60 transition-all"
+					title={`Connected as ${user.display_name}`}
+				>
 					{user.images?.[0]?.url ? (
-						<img src={user.images[0].url} alt={user.display_name} className="w-6 h-6 rounded-full" />
+						<img
+							src={user.images[0].url}
+							alt={user.display_name}
+							className="w-full h-full object-cover"
+						/>
 					) : (
-						<div className="w-6 h-6 rounded-full bg-[#1DB954] flex items-center justify-center">
-							<User className="w-3 h-3 text-black" />
+						<div className="w-full h-full bg-gradient-to-br from-[#1DB954] to-emerald-600 flex items-center justify-center">
+							<User className="w-2.5 h-2.5 text-white" />
 						</div>
 					)}
-					<div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#1DB954] rounded-full flex items-center justify-center border border-[#0a0e27]">
-						<Check className="w-2 h-2 text-black" strokeWidth={3} />
-					</div>
-				</div>
-				<div className="flex items-center gap-1.5">
-					<span className="text-xs font-medium text-white/90">{user.display_name}</span>
-					<div className="w-1 h-1 rounded-full bg-[#1DB954]" />
-					<span className="text-[10px] text-[#1DB954] font-semibold uppercase tracking-wide">Connected</span>
-				</div>
-				<button
-					onClick={handleLogout}
-					className="ml-1 p-1 hover:bg-white/10 rounded-full transition-colors"
-					title="Disconnect"
-				>
-					<LogOut className="w-3 h-3 text-white/60 hover:text-white" />
+					{/* Online indicator */}
+					<div className="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 bg-[#1DB954] rounded-full border border-[#0a0e27]" />
 				</button>
+
+				{/* Dropdown on hover */}
+				<div className="absolute right-0 top-full mt-2 w-48 bg-[#0a0e27]/95 backdrop-blur-xl border border-white/10 rounded-lg shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+					<div className="p-3 border-b border-white/10">
+						<div className="text-xs font-semibold text-white/90 truncate">{user.display_name}</div>
+						<div className="flex items-center gap-1 text-[10px] text-emerald-400/80 mt-0.5">
+							<Music2 className="w-2.5 h-2.5" />
+							<span>Connected</span>
+						</div>
+					</div>
+					<button
+						onClick={handleLogout}
+						className="w-full px-3 py-2 text-left text-xs text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-2"
+					>
+						<LogOut className="w-3 h-3" />
+						<span>Disconnect</span>
+					</button>
+				</div>
 			</div>
 		);
 	}
@@ -89,10 +98,11 @@ export default function SpotifyAuth({ onLoginChange, compact = false }: SpotifyA
 	return (
 		<button
 			onClick={handleLogin}
-			className="w-full aurora-btn aurora-btn-success justify-center gap-1.5 !py-2 text-xs font-semibold"
+			className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1DB954]/10 hover:bg-[#1DB954]/20 border border-[#1DB954]/20 hover:border-[#1DB954]/40 transition-all group"
+			title="Connect to Spotify"
 		>
 			<SpotifyGlyph />
-			<span>Spotify</span>
+			<span className="text-[11px] font-semibold text-white group-hover:text-white/90">Connect</span>
 		</button>
 	);
 }

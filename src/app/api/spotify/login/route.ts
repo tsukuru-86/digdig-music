@@ -28,7 +28,5 @@ export async function GET() {
 		show_dialog: 'true'
 	});
 
-	return NextResponse.json({
-		url: `https://accounts.spotify.com/authorize?${params.toString()}`
-	});
+	return NextResponse.redirect(`https://accounts.spotify.com/authorize?${params.toString()}`);
 }

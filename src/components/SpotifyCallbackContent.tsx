@@ -33,16 +33,20 @@ export default function SpotifyCallbackContent() {
 				body: JSON.stringify({ code })
 			});
 
-			if (!response.ok) throw new Error('Failed to exchange code');
-
 			const data = await response.json();
+
+			if (!response.ok) {
+				console.error('Exchange failed:', data);
+				throw new Error(data.error || 'Failed to exchange code');
+			}
+
 			saveTokens(data);
 			setStatus('Success! Redirecting...');
 			setTimeout(() => router.push('/'), 1000);
 		} catch (error) {
-			console.error(error);
-			setStatus('Authentication failed');
-			setTimeout(() => router.push('/'), 2000);
+			console.error('Exchange error:', error);
+			setStatus(`Authentication failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+			setTimeout(() => router.push('/'), 3000);
 		}
 	};
 
