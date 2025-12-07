@@ -6,10 +6,10 @@ import Image from 'next/image';
 import SettingsModal from '@/components/SettingsModal';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import SpotifyAuth from '@/components/SpotifyAuth';
-import AppleMusicAuth from '@/components/AppleMusicAuth';
 import { identifySongsFromImages } from '@/lib/gemini';
 import { getSpotifyAccessToken, getArtist, searchArtist, searchTrack, SpotifyTrack } from '@/lib/spotify';
-import { createPlaylist, addTracksToPlaylist, getUserProfile } from '@/lib/spotify-user';
+import { createPlaylist, addTracksToPlaylist, getUserProfile, getValidAccessToken } from '@/lib/spotify-user';
+import { playTrack } from '@/lib/spotify-player';
 import PlaylistSelector from '@/components/PlaylistSelector';
 
 
@@ -256,6 +256,20 @@ export default function Home() {
     }
   };
 
+  const handlePlayTrack = async (trackUri: string) => {
+    try {
+      const token = await getValidAccessToken();
+      if (!token) {
+        alert('Please login to Spotify first');
+        return;
+      }
+      await playTrack(trackUri, token);
+    } catch (error) {
+      console.error('Failed to play track:', error);
+      alert('Failed to play track. Make sure you have Spotify Premium.');
+    }
+  };
+
   return (
     <main className="min-h-screen bg-[#0a0e27] text-white relative overflow-x-hidden font-['Inter',sans-serif] selection:bg-violet-500/30 flex items-center justify-center py-6 px-0">
       {/* Premium Background Effects */}
@@ -338,16 +352,14 @@ export default function Home() {
                               <div className="shazam-card__artist">{song.artist}</div>
                             </div>
                           </div>
-                          {spotifyLink && (
-                            <a
-                              href={spotifyLink}
-                              target="_blank"
-                              rel="noreferrer"
+                          {song.spotifyId && (
+                            <button
+                              onClick={() => handlePlayTrack(`spotify:track:${song.spotifyId}`)}
                               className="shazam-card__play"
-                              aria-label="Open in Spotify"
+                              aria-label="Play track"
                             >
                               <Play className="w-5 h-5" />
-                            </a>
+                            </button>
                           )}
                         </div>
 
@@ -363,7 +375,7 @@ export default function Home() {
                           <div className="shazam-card__footer">
                             <div className="shazam-card__badge">Spotify</div>
                             <a href={spotifyLink} target="_blank" rel="noreferrer" className="shazam-card__link">
-                              Listen
+                              Open in Spotify
                               <ArrowUpRight className="w-4 h-4" />
                             </a>
                           </div>
@@ -630,14 +642,7 @@ export default function Home() {
               {/* Music Connect - Bottom */}
               <div className="pt-4">
                 <div className="aurora-card rounded-lg p-3">
-                  <div className="flex flex-row gap-3">
-                    <div className="flex-1">
-                      <SpotifyAuth />
-                    </div>
-                    <div className="flex-1">
-                      <AppleMusicAuth />
-                    </div>
-                  </div>
+                  <SpotifyAuth />
                 </div>
               </div>
             </div>

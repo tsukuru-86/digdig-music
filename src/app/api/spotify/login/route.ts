@@ -6,7 +6,10 @@ const SCOPES = [
 	'playlist-read-private',
 	'playlist-read-collaborative',
 	'user-read-private',
-	'user-read-email'
+	'user-read-email',
+	'streaming',
+	'user-modify-playback-state',
+	'user-read-playback-state'
 ].join(' ');
 
 export async function GET() {
