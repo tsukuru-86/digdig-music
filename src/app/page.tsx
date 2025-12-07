@@ -44,6 +44,39 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [selectedTrackUri, setSelectedTrackUri] = useState<string | null>(null);
 
+  // Load staged songs from localStorage on mount
+  useEffect(() => {
+    const savedSongs = localStorage.getItem('digdig_staged_songs');
+    if (savedSongs) {
+      try {
+        const parsed = JSON.parse(savedSongs);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setStagedSongs(parsed);
+          // If we have songs with Spotify IDs, we might want to show the player mode
+          const hasSpotifyIds = parsed.some(s => s.spotifyId);
+          if (hasSpotifyIds) {
+            setPlayerMode(true);
+          }
+        }
+      } catch (e) {
+        console.error('Failed to parse saved songs:', e);
+      }
+    }
+  }, []);
+
+  // Save staged songs to localStorage whenever they change
+  useEffect(() => {
+    if (stagedSongs.length > 0) {
+      localStorage.setItem('digdig_staged_songs', JSON.stringify(stagedSongs));
+    } else {
+      // Optional: Clear storage if empty, or keep it? 
+      // Let's keep it only if explicitly cleared via "Clear All" button, 
+      // but here we just update. If empty array, we save empty array or remove.
+      // Better to remove if empty to keep clean state.
+      localStorage.removeItem('digdig_staged_songs');
+    }
+  }, [stagedSongs]);
+
   console.log('Render State:', { showPlaylistSelector, currentUser, selectedTrackUri });
 
   const handleAddToPlaylist = async (trackUri: string) => {
