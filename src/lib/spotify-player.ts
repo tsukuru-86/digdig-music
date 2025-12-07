@@ -95,19 +95,24 @@ function notifyStateChange(state: PlayerState) {
 
 export async function initializePlayer(getAccessToken: () => Promise<string | null>): Promise<boolean> {
 	if (player) {
-		console.log('Player already initialized');
+		console.log('[Spotify Player] Player already initialized');
 		return true;
 	}
 
+	console.log('[Spotify Player] Starting player initialization...');
+
 	// Wait for SDK to load
 	await waitForSpotifySDK();
+	console.log('[Spotify Player] Spotify SDK loaded');
 
 	const token = await getAccessToken();
 	if (!token) {
-		console.error('No access token available');
+		console.log('[Spotify Player] No access token available - user not logged in');
+		// User not logged in - this is normal, not an error
 		return false;
 	}
 
+	console.log('[Spotify Player] Creating player instance...');
 	player = new window.Spotify.Player({
 		name: 'ScanPlay Web Player',
 		getOAuthToken: async (cb: (token: string) => void) => {
@@ -119,27 +124,28 @@ export async function initializePlayer(getAccessToken: () => Promise<string | nu
 
 	// Error handling
 	player.addListener('initialization_error', ({ message }: { message: string }) => {
-		console.error('Initialization error:', message);
+		console.error('[Spotify Player] Initialization error:', message);
 	});
 	player.addListener('authentication_error', ({ message }: { message: string }) => {
-		console.error('Authentication error:', message);
+		console.error('[Spotify Player] Authentication error:', message);
 	});
 	player.addListener('account_error', ({ message }: { message: string }) => {
-		console.error('Account error:', message);
+		console.error('[Spotify Player] Account error:', message);
+		console.error('[Spotify Player] This usually means you need Spotify Premium for Web Playback');
 	});
 	player.addListener('playback_error', ({ message }: { message: string }) => {
-		console.error('Playback error:', message);
+		console.error('[Spotify Player] Playback error:', message);
 	});
 
 	// Ready
 	player.addListener('ready', ({ device_id }: { device_id: string }) => {
-		console.log('Ready with Device ID', device_id);
+		console.log('[Spotify Player] ✅ Ready with Device ID:', device_id);
 		deviceId = device_id;
 	});
 
 	// Not Ready
 	player.addListener('not_ready', ({ device_id }: { device_id: string }) => {
-		console.log('Device ID has gone offline', device_id);
+		console.log('[Spotify Player] ❌ Device ID has gone offline:', device_id);
 		deviceId = null;
 	});
 
@@ -158,7 +164,15 @@ export async function initializePlayer(getAccessToken: () => Promise<string | nu
 	});
 
 	// Connect to the player
+	console.log('[Spotify Player] Connecting to Spotify...');
 	const connected = await player.connect();
+
+	if (connected) {
+		console.log('[Spotify Player] ✅ Successfully connected');
+	} else {
+		console.error('[Spotify Player] ❌ Failed to connect - check if you have Spotify Premium');
+	}
+
 	return connected;
 }
 
@@ -176,10 +190,12 @@ function waitForSpotifySDK(): Promise<void> {
 
 export async function playTrack(trackUri: string, accessToken: string): Promise<void> {
 	if (!deviceId) {
-		throw new Error('Player not ready');
+		throw new Error('Player not ready. Device ID not available.');
 	}
 
-	await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+	console.log('[Spotify Player] Attempting to play track:', trackUri, 'on device:', deviceId);
+
+	const response = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
 		method: 'PUT',
 		headers: {
 			'Authorization': `Bearer ${accessToken}`,
@@ -189,6 +205,32 @@ export async function playTrack(trackUri: string, accessToken: string): Promise<
 			uris: [trackUri]
 		})
 	});
+
+	if (!response.ok) {
+		const errorBody = await response.text();
+		console.error('[Spotify Player] Playback failed:', {
+			status: response.status,
+			statusText: response.statusText,
+			body: errorBody
+		});
+
+		let errorMessage = 'Failed to play track';
+		try {
+			const errorJson = JSON.parse(errorBody);
+			if (errorJson.error?.message) {
+				errorMessage = errorJson.error.message;
+			}
+			if (errorJson.error?.reason === 'PREMIUM_REQUIRED') {
+				errorMessage = 'Spotify Premium is required for playback';
+			}
+		} catch (e) {
+			// errorBody is not JSON
+		}
+
+		throw new Error(errorMessage);
+	}
+
+	console.log('[Spotify Player] Playback started successfully');
 }
 
 export async function pausePlayer(): Promise<void> {

@@ -9,6 +9,7 @@ export interface SpotifyTrack {
   external_urls: {
     spotify: string;
   };
+  preview_url?: string | null;
 }
 
 export interface SpotifyArtist {

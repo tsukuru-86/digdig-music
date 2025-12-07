@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { LogOut, User } from 'lucide-react';
+import { LogOut, User, Check } from 'lucide-react';
 import { getUserProfile, clearTokens, getValidAccessToken } from '@/lib/spotify-user';
 
 interface SpotifyAuthProps {
@@ -57,15 +57,24 @@ export default function SpotifyAuth({ onLoginChange, compact = false }: SpotifyA
 
 	if (user) {
 		return (
-			<div className="flex items-center gap-2.5 bg-[#1DB954]/10 rounded-full pl-1.5 pr-3 py-1 border border-[#1DB954]/20 backdrop-blur-sm">
-				{user.images?.[0]?.url ? (
-					<img src={user.images[0].url} alt={user.display_name} className="w-6 h-6 rounded-full" />
-				) : (
-					<div className="w-6 h-6 rounded-full bg-[#1DB954] flex items-center justify-center">
-						<User className="w-3 h-3 text-black" />
+			<div className="flex items-center gap-2.5 bg-[#1DB954]/10 rounded-full pl-1.5 pr-3 py-1 border border-[#1DB954]/30 backdrop-blur-sm">
+				<div className="relative">
+					{user.images?.[0]?.url ? (
+						<img src={user.images[0].url} alt={user.display_name} className="w-6 h-6 rounded-full" />
+					) : (
+						<div className="w-6 h-6 rounded-full bg-[#1DB954] flex items-center justify-center">
+							<User className="w-3 h-3 text-black" />
+						</div>
+					)}
+					<div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#1DB954] rounded-full flex items-center justify-center border border-[#0a0e27]">
+						<Check className="w-2 h-2 text-black" strokeWidth={3} />
 					</div>
-				)}
-				<span className="text-xs font-medium text-white/90">{user.display_name}</span>
+				</div>
+				<div className="flex items-center gap-1.5">
+					<span className="text-xs font-medium text-white/90">{user.display_name}</span>
+					<div className="w-1 h-1 rounded-full bg-[#1DB954]" />
+					<span className="text-[10px] text-[#1DB954] font-semibold uppercase tracking-wide">Connected</span>
+				</div>
 				<button
 					onClick={handleLogout}
 					className="ml-1 p-1 hover:bg-white/10 rounded-full transition-colors"

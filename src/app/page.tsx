@@ -43,6 +43,14 @@ export default function Home() {
   const [showPlaylistSelector, setShowPlaylistSelector] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
+  // Preview Player State
+  const [previewTrack, setPreviewTrack] = useState<{
+    previewUrl: string;
+    trackName: string;
+    artistName: string;
+    coverUrl?: string;
+  } | null>(null);
+
   // Input States
   const [manualTitle, setManualTitle] = useState('');
   const [manualArtist, setManualArtist] = useState('');
@@ -155,6 +163,29 @@ export default function Home() {
     }
   };
 
+  const loadTestData = async () => {
+    // Clear existing data first
+    setUploadedImages([]);
+    setStagedSongs([]);
+    setPlayerMode(false);
+
+    // Add sample songs for testing (these are more likely to have previews)
+    const testSongs = [
+      { title: 'Blinding Lights', artist: 'The Weeknd', explanation: 'Iconic synth-pop anthem' },
+      { title: 'Shape of You', artist: 'Ed Sheeran', explanation: 'Global chart-topper' },
+      { title: 'Someone Like You', artist: 'Adele', explanation: 'Powerful ballad' },
+      { title: 'Levitating', artist: 'Dua Lipa', explanation: 'Dance-pop hit' },
+      { title: 'Watermelon Sugar', artist: 'Harry Styles', explanation: 'Summer anthem' },
+    ];
+
+    testSongs.forEach(song => addSong(song.title, song.artist, song.explanation));
+
+    // Automatically fetch Spotify data for test songs
+    setTimeout(() => {
+      generatePlayer();
+    }, 500);
+  };
+
   // --- Player Generation ---
   const generatePlayer = async () => {
     if (stagedSongs.length === 0) return;
@@ -193,6 +224,9 @@ export default function Home() {
               console.warn('Genre fetch failed', e);
             }
           }
+
+          console.log('[Spotify API] Track data for', song.title, track);
+          console.log('[Spotify API] Preview URL:', track?.preview_url);
 
           return {
             ...song,
@@ -256,17 +290,71 @@ export default function Home() {
     }
   };
 
-  const handlePlayTrack = async (trackUri: string) => {
-    try {
-      const token = await getValidAccessToken();
-      if (!token) {
-        alert('Please login to Spotify first');
-        return;
+  const handlePlayTrack = async (
+    trackUri: string,
+    spotifyUrl?: string,
+    previewUrl?: string,
+    trackName?: string,
+    artistName?: string,
+    coverUrl?: string,
+    spotifyId?: string
+  ) => {
+    console.log('[PlayTrack] Called with:', {
+      trackUri,
+      spotifyUrl,
+      previewUrl,
+      trackName,
+      artistName,
+      hasPreview: !!previewUrl,
+      spotifyId
+    });
+
+    const token = await getValidAccessToken();
+    console.log('[PlayTrack] User logged in:', !!token);
+
+    // If not logged in, simply open in Spotify app
+    if (!token) {
+      if (spotifyUrl) {
+        console.log('[PlayTrack] Opening Spotify app:', spotifyUrl);
+        window.open(spotifyUrl, '_blank');
+      } else {
+        alert('Unable to play track. Please try again.');
       }
+      return;
+    }
+
+    // If logged in, try to play in-browser with Web Playback SDK
+    try {
       await playTrack(trackUri, token);
     } catch (error) {
       console.error('Failed to play track:', error);
-      alert('Failed to play track. Make sure you have Spotify Premium.');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to play track';
+
+      // If in-browser playback fails, offer preview or Spotify app
+      if (previewUrl && trackName && artistName) {
+        const usePreview = confirm(
+          `In - browser playback failed: ${errorMessage}\n\n` +
+          'Would you like to play a 30-second preview instead?'
+        );
+        if (usePreview) {
+          setPreviewTrack({
+            previewUrl,
+            trackName,
+            artistName,
+            coverUrl
+          });
+        }
+      } else if (spotifyUrl) {
+        const openInApp = confirm(
+          `In - browser playback failed: ${errorMessage}\n\n` +
+          'Would you like to open this track in the Spotify app instead?'
+        );
+        if (openInApp) {
+          window.open(spotifyUrl, '_blank');
+        }
+      } else {
+        alert(errorMessage);
+      }
     }
   };
 
@@ -354,7 +442,15 @@ export default function Home() {
                           </div>
                           {song.spotifyId && (
                             <button
-                              onClick={() => handlePlayTrack(`spotify:track:${song.spotifyId}`)}
+                              onClick={() => handlePlayTrack(
+                                `spotify:track:${song.spotifyId}`,
+                                spotifyLink,
+                                song.spotifyTrack?.preview_url || undefined,
+                                song.title,
+                                song.artist,
+                                coverUrl,
+                                song.spotifyId
+                              )}
                               className="shazam-card__play"
                               aria-label="Play track"
                             >
@@ -468,6 +564,18 @@ export default function Home() {
                     <span className="text-[10px] text-slate-500 uppercase">Tracks</span>
                   </div>
                 </div>
+
+                {/* Test Data Button - Dev Mode Only */}
+                {process.env.NODE_ENV === 'development' && (
+                  <button
+                    onClick={loadTestData}
+                    className="aurora-btn aurora-btn-ghost w-full mt-2 py-2 text-xs text-amber-400 hover:text-amber-300"
+                    title="Load sample tracks for testing"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>Load Test Data</span>
+                  </button>
+                )}
               </div>
 
               {/* Add Tracks Section - as a card */}
@@ -484,7 +592,7 @@ export default function Home() {
                     <button
                       key={mode}
                       onClick={() => setInputMode(mode)}
-                      className={`aurora-tab flex-1 ${inputMode === mode ? 'active' : ''}`}
+                      className={`aurora - tab flex - 1 ${inputMode === mode ? 'active' : ''}`}
                     >
                       {mode === 'manual' && 'Manual'}
                       {mode === 'bulk' && 'Bulk'}
@@ -592,7 +700,7 @@ export default function Home() {
                       className="aurora-card flex items-center gap-2 p-2 rounded-lg transition-all duration-300 group/item hover:border-white/15"
                       style={{
                         animation: 'slideIn 0.5s ease',
-                        animationDelay: `${index * 50}ms`
+                        animationDelay: `${index * 50} ms`
                       }}
                     >
                       <div className="w-6 h-6 rounded bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 backdrop-blur-xl border border-white/10 flex items-center justify-center font-medium text-white/80 text-[10px]">
