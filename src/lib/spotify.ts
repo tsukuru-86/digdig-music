@@ -39,6 +39,11 @@ export async function getSpotifyAccessToken(): Promise<string> {
   });
 
   if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Spotify token route failed', {
+      status: response.status,
+      body: errorText
+    });
     throw new Error('Failed to get Spotify access token');
   }
 

@@ -98,11 +98,15 @@ export default function SpotifyAuth({ onLoginChange, compact = false }: SpotifyA
 	return (
 		<button
 			onClick={handleLogin}
-			className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1DB954]/10 hover:bg-[#1DB954]/20 border border-[#1DB954]/20 hover:border-[#1DB954]/40 transition-all group"
+			className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-[#1DB954]/20 transition-all group"
 			title="Connect to Spotify"
 		>
-			<SpotifyGlyph />
-			<span className="text-[11px] font-semibold text-white group-hover:text-white/90">Connect</span>
+			<svg width="20" height="20" viewBox="0 0 24 24" className="opacity-60 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+				<path
+					fill="#1DB954"
+					d="M12 0C5.4 0 0 5.4 0 12c0 6.6 5.4 12 12 12s12-5.4 12-12C24 5.4 18.6 0 12 0Zm5.5 17.3c-.2.3-.5.4-.8.2-2.3-1.4-5.1-1.8-8.5-1-.3.1-.6-.1-.7-.4-.1-.3.1-.6.4-.7 3.8-.9 6.9-.5 9.4 1.1.3.2.4.5.2.8Zm1.1-3c-.2.3-.6.4-.9.2-2.7-1.7-6.9-2.2-10.1-1.2-.3.1-.7-.1-.8-.4-.1-.3.1-.7.4-.8 3.6-1.1 8.2-.6 11.3 1.4.3.1.4.5.1.8Zm.1-3.1c-3.2-1.9-8.5-2-11.6-1.1-.4.1-.8-.1-.9-.5-.1-.4.1-.8.5-.9 3.5-1 9.3-.9 12.9 1.3.3.2.4.7.2 1-.2.3-.7.4-1.1.2Z"
+				/>
+			</svg>
 		</button>
 	);
 }

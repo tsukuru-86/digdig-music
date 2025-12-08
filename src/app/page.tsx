@@ -381,15 +381,7 @@ export default function Home() {
 
         {/* Main Container - FIXED 400px width */}
         <div className="relative z-10" style={{ width: '100%', maxWidth: '400px', margin: '0 auto' }}>
-          <div className="space-y-5">
-            {/* Header */}
-            <header className="text-center animate-in fade-in slide-in-from-top-8 duration-1000">
-              <h1 className="text-xl font-bold tracking-tight">
-                <span className="bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/50">
-                  Create Your Playlist
-                </span>
-              </h1>
-            </header>
+          <div className="space-y-0">
 
             {playerMode ? (
               // --- Player View ---
@@ -510,7 +502,18 @@ export default function Home() {
               </div>
             ) : (
               // --- Editor View ---
-              <div className="space-y-5 animate-in fade-in duration-700">
+              <div className="space-y-4 animate-in fade-in duration-700">
+
+                {/* Pic2Play Logo - outside card, centered */}
+                <div className="flex justify-center mb-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/logo.png"
+                    alt="Pic2Play"
+                    className="w-full max-w-[160px] h-auto object-contain"
+                    style={{ mixBlendMode: 'screen' }}
+                  />
+                </div>
 
                 {/* Image Upload Section - as a card */}
                 <div className="aurora-card rounded-xl p-4">
@@ -549,18 +552,6 @@ export default function Home() {
                     />
                   </div>
 
-                  {/* Test Data Button (Dev Only) */}
-                  <div className="flex justify-center pb-4">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        loadTestData();
-                      }}
-                      className="text-xs text-slate-500 hover:text-white underline"
-                    >
-                      Load Test Data
-                    </button>
-                  </div>
                   {/* Preview Grid */}
                   {uploadedImages.length > 0 && (
                     <div className="mt-4 grid grid-cols-4 gap-2">
