@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 export async function POST(request: Request) {
 	try {
 		const { refresh_token } = await request.json();
-		const clientId = process.env.SPOTIFY_CLIENT_ID;
-		const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
+		const clientId = process.env.SPOTIFY_CLIENT_ID || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;
+		const clientSecret = process.env.SPOTIFY_CLIENT_SECRET || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET;
 
 		if (!clientId || !clientSecret) {
 			return NextResponse.json({ error: 'Spotify credentials not configured' }, { status: 500 });

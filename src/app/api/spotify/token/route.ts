@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 
 export async function POST() {
 	try {
-		const clientId = process.env.SPOTIFY_CLIENT_ID;
-		const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
+		const clientId = process.env.SPOTIFY_CLIENT_ID || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;
+		const clientSecret = process.env.SPOTIFY_CLIENT_SECRET || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET;
 
 		if (!clientId || !clientSecret) {
 			return NextResponse.json(
@@ -22,8 +22,17 @@ export async function POST() {
 		});
 
 		if (!response.ok) {
-			const errorData = await response.json();
-			return NextResponse.json(errorData, { status: response.status });
+			const errorText = await response.text();
+			console.error('Spotify token request failed', {
+				status: response.status,
+				body: errorText
+			});
+			try {
+				const errorData = JSON.parse(errorText);
+				return NextResponse.json(errorData, { status: response.status });
+			} catch (_e) {
+				return NextResponse.json({ error: 'Spotify token request failed' }, { status: response.status });
+			}
 		}
 
 		const data = await response.json();

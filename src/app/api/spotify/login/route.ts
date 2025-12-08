@@ -13,8 +13,8 @@ const SCOPES = [
 ].join(' ');
 
 export async function GET() {
-	const clientId = process.env.SPOTIFY_CLIENT_ID;
-	const redirectUri = process.env.SPOTIFY_REDIRECT_URI || 'http://localhost:3000/spotify-callback';
+	const clientId = process.env.SPOTIFY_CLIENT_ID || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;
+	const redirectUri = process.env.SPOTIFY_REDIRECT_URI || 'http://127.0.0.1:3000/spotify-callback';
 
 	if (!clientId) {
 		return NextResponse.json({ error: 'Spotify Client ID not configured' }, { status: 500 });

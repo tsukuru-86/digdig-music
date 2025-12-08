@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 export async function POST(request: Request) {
 	try {
 		const { code } = await request.json();
-		const clientId = process.env.SPOTIFY_CLIENT_ID;
-		const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
-		const redirectUri = process.env.SPOTIFY_REDIRECT_URI || 'http://localhost:3000/spotify-callback';
+		const clientId = process.env.SPOTIFY_CLIENT_ID || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;
+		const clientSecret = process.env.SPOTIFY_CLIENT_SECRET || process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET;
+		const redirectUri = process.env.SPOTIFY_REDIRECT_URI || 'http://127.0.0.1:3000/spotify-callback';
 
 		if (!clientId || !clientSecret) {
 			return NextResponse.json({ error: 'Spotify credentials not configured' }, { status: 500 });
