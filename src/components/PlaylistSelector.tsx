@@ -18,7 +18,6 @@ export default function PlaylistSelector({ userId, onSelect, onClose }: Playlist
 	const [creating, setCreating] = useState(false);
 
 	useEffect(() => {
-		console.log('PlaylistSelector mounted');
 		loadPlaylists();
 	}, []);
 
@@ -47,61 +46,193 @@ export default function PlaylistSelector({ userId, onSelect, onClose }: Playlist
 	};
 
 	return (
-		<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-			<div className="bg-[#0f1729] border border-white/10 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden flex flex-col max-h-[70vh]">
+		<div
+			style={{
+				position: 'fixed',
+				inset: 0,
+				zIndex: 9999,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				backgroundColor: 'rgba(0, 0, 0, 0.8)',
+				backdropFilter: 'blur(4px)',
+				padding: '16px',
+			}}
+			onClick={onClose}
+		>
+			<div
+				style={{
+					backgroundColor: '#0f1729',
+					border: '1px solid rgba(255, 255, 255, 0.1)',
+					borderRadius: '16px',
+					width: '100%',
+					maxWidth: '384px',
+					boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+					overflow: 'hidden',
+					display: 'flex',
+					flexDirection: 'column',
+					maxHeight: '70vh',
+					color: '#ffffff',
+					fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+				}}
+				onClick={(e) => e.stopPropagation()}
+			>
 				{/* Header */}
-				<div className="px-5 py-4 border-b border-white/5 flex justify-between items-center bg-[#0a0e27]/50">
-					<h2 className="text-base font-bold text-white">Add to Playlist</h2>
-					<button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
-						<X className="w-5 h-5" />
+				<div
+					style={{
+						padding: '16px 20px',
+						borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+						display: 'flex',
+						justifyContent: 'space-between',
+						alignItems: 'center',
+						backgroundColor: 'rgba(10, 14, 39, 0.5)',
+					}}
+				>
+					<h2 style={{ fontSize: '16px', fontWeight: 700, color: '#ffffff', margin: 0 }}>Add to Playlist</h2>
+					<button
+						onClick={onClose}
+						style={{
+							background: 'none',
+							border: 'none',
+							cursor: 'pointer',
+							padding: '4px',
+							color: '#94a3b8',
+						}}
+					>
+						<X style={{ width: '20px', height: '20px' }} />
 					</button>
 				</div>
 
 				{/* Content */}
-				<div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+				<div
+					style={{
+						flex: 1,
+						overflowY: 'auto',
+						padding: '16px',
+					}}
+				>
 					{mode === 'select' ? (
-						<div className="space-y-3">
+						<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+							{/* Create New Playlist Button */}
 							<button
 								onClick={() => setMode('create')}
-								className="w-full p-3 rounded-xl border border-dashed border-white/20 hover:border-indigo-500/50 hover:bg-indigo-500/10 transition-all flex items-center gap-3 group"
+								style={{
+									width: '100%',
+									padding: '12px',
+									borderRadius: '12px',
+									border: '1px dashed rgba(255, 255, 255, 0.2)',
+									background: 'transparent',
+									cursor: 'pointer',
+									display: 'flex',
+									alignItems: 'center',
+									gap: '12px',
+									transition: 'all 0.2s',
+								}}
 							>
-								<div className="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-									<Plus className="w-5 h-5 text-indigo-400" />
+								<div
+									style={{
+										width: '40px',
+										height: '40px',
+										borderRadius: '8px',
+										backgroundColor: 'rgba(99, 102, 241, 0.2)',
+										display: 'flex',
+										alignItems: 'center',
+										justifyContent: 'center',
+										flexShrink: 0,
+									}}
+								>
+									<Plus style={{ width: '20px', height: '20px', color: '#818cf8' }} />
 								</div>
-								<div className="text-left">
-									<div className="text-sm font-semibold text-white">Create New Playlist</div>
-									<div className="text-xs text-slate-400">Start fresh</div>
+								<div style={{ textAlign: 'left' }}>
+									<div style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff' }}>Create New Playlist</div>
+									<div style={{ fontSize: '12px', color: '#94a3b8' }}>Start fresh</div>
 								</div>
 							</button>
 
-							<div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-4 mb-2 px-1">
+							{/* Your Playlists Label */}
+							<div
+								style={{
+									fontSize: '10px',
+									fontWeight: 700,
+									color: '#64748b',
+									textTransform: 'uppercase',
+									letterSpacing: '0.05em',
+									marginTop: '8px',
+									marginBottom: '4px',
+									paddingLeft: '4px',
+								}}
+							>
 								Your Playlists
 							</div>
 
+							{/* Loading */}
 							{loading ? (
-								<div className="flex justify-center py-8">
-									<Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
+								<div style={{ display: 'flex', justifyContent: 'center', padding: '32px 0' }}>
+									<Loader2 style={{ width: '24px', height: '24px', color: '#6366f1', animation: 'spin 1s linear infinite' }} />
 								</div>
 							) : (
-								<div className="space-y-1.5">
+								<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
 									{playlists.map(playlist => (
 										<button
 											key={playlist.id}
 											onClick={() => onSelect(playlist.id)}
-											className="w-full p-2.5 rounded-lg hover:bg-white/5 transition-colors flex items-center gap-3 group"
+											style={{
+												width: '100%',
+												padding: '10px',
+												borderRadius: '8px',
+												border: 'none',
+												background: 'transparent',
+												cursor: 'pointer',
+												display: 'flex',
+												alignItems: 'center',
+												gap: '12px',
+												transition: 'background 0.2s',
+											}}
+											onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'}
+											onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
 										>
 											{playlist.images?.[0]?.url ? (
-												<img src={playlist.images[0].url} alt={playlist.name} className="w-10 h-10 rounded-md object-cover" />
+												<img
+													src={playlist.images[0].url}
+													alt={playlist.name}
+													style={{
+														width: '40px',
+														height: '40px',
+														borderRadius: '6px',
+														objectFit: 'cover',
+														flexShrink: 0,
+													}}
+												/>
 											) : (
-												<div className="w-10 h-10 rounded-md bg-slate-800 flex items-center justify-center">
-													<Music className="w-5 h-5 text-slate-600" />
+												<div
+													style={{
+														width: '40px',
+														height: '40px',
+														borderRadius: '6px',
+														backgroundColor: '#1e293b',
+														display: 'flex',
+														alignItems: 'center',
+														justifyContent: 'center',
+														flexShrink: 0,
+													}}
+												>
+													<Music style={{ width: '20px', height: '20px', color: '#475569' }} />
 												</div>
 											)}
-											<div className="flex-1 text-left min-w-0">
-												<div className="text-sm font-medium text-white truncate group-hover:text-indigo-300 transition-colors">
+											<div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
+												<div
+													style={{
+														fontSize: '14px',
+														fontWeight: 500,
+														color: '#ffffff',
+														overflow: 'hidden',
+														textOverflow: 'ellipsis',
+														whiteSpace: 'nowrap',
+													}}
+												>
 													{playlist.name}
 												</div>
-												<div className="text-xs text-slate-500">
+												<div style={{ fontSize: '12px', color: '#64748b' }}>
 													{playlist.tracks.total} tracks
 												</div>
 											</div>
@@ -111,31 +242,71 @@ export default function PlaylistSelector({ userId, onSelect, onClose }: Playlist
 							)}
 						</div>
 					) : (
-						<div className="space-y-4 py-2">
+						<div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '8px 0' }}>
 							<div>
-								<label className="block text-xs font-medium text-slate-400 mb-2">Playlist Name</label>
+								<label style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: '#94a3b8', marginBottom: '8px' }}>
+									Playlist Name
+								</label>
 								<input
 									type="text"
 									value={newPlaylistName}
 									onChange={(e) => setNewPlaylistName(e.target.value)}
-									className="w-full bg-slate-900/50 border border-white/10 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
+									style={{
+										width: '100%',
+										backgroundColor: 'rgba(15, 23, 42, 0.5)',
+										border: '1px solid rgba(255, 255, 255, 0.1)',
+										borderRadius: '8px',
+										padding: '12px',
+										fontSize: '14px',
+										color: '#ffffff',
+										outline: 'none',
+										boxSizing: 'border-box',
+									}}
 									placeholder="My Awesome Playlist"
 									autoFocus
 								/>
 							</div>
-							<div className="flex gap-2.5">
+							<div style={{ display: 'flex', gap: '10px' }}>
 								<button
 									onClick={() => setMode('select')}
-									className="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+									style={{
+										flex: 1,
+										padding: '10px',
+										borderRadius: '8px',
+										border: 'none',
+										background: 'transparent',
+										fontSize: '14px',
+										fontWeight: 500,
+										color: '#94a3b8',
+										cursor: 'pointer',
+									}}
 								>
 									Cancel
 								</button>
 								<button
 									onClick={handleCreate}
 									disabled={creating || !newPlaylistName.trim()}
-									className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+									style={{
+										flex: 1,
+										padding: '10px',
+										borderRadius: '8px',
+										border: 'none',
+										backgroundColor: creating || !newPlaylistName.trim() ? 'rgba(99, 102, 241, 0.5)' : '#4f46e5',
+										fontSize: '14px',
+										fontWeight: 700,
+										color: '#ffffff',
+										cursor: creating || !newPlaylistName.trim() ? 'not-allowed' : 'pointer',
+										display: 'flex',
+										alignItems: 'center',
+										justifyContent: 'center',
+										gap: '8px',
+									}}
 								>
-									{creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+									{creating ? (
+										<Loader2 style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} />
+									) : (
+										<Check style={{ width: '16px', height: '16px' }} />
+									)}
 									Create
 								</button>
 							</div>
@@ -143,6 +314,14 @@ export default function PlaylistSelector({ userId, onSelect, onClose }: Playlist
 					)}
 				</div>
 			</div>
+
+			{/* CSS for spin animation */}
+			<style>{`
+				@keyframes spin {
+					from { transform: rotate(0deg); }
+					to { transform: rotate(360deg); }
+				}
+			`}</style>
 		</div>
 	);
 }

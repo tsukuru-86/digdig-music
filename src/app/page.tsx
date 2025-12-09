@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Music, Upload, X, Plus, ClipboardList, Search, Play, Trash2, Loader2, Sparkles, ArrowUpRight, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
-import SettingsModal from '@/components/SettingsModal';
+import SettingsModal, { SettingsButton } from '@/components/SettingsModal';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import SpotifyAuth from '@/components/SpotifyAuth';
 import { identifySongsFromImages } from '@/lib/gemini';
@@ -69,23 +69,14 @@ export default function Home() {
     if (stagedSongs.length > 0) {
       localStorage.setItem('digdig_staged_songs', JSON.stringify(stagedSongs));
     } else {
-      // Optional: Clear storage if empty, or keep it? 
-      // Let's keep it only if explicitly cleared via "Clear All" button, 
-      // but here we just update. If empty array, we save empty array or remove.
-      // Better to remove if empty to keep clean state.
       localStorage.removeItem('digdig_staged_songs');
     }
   }, [stagedSongs]);
 
-  console.log('Render State:', { showPlaylistSelector, currentUser, selectedTrackUri });
-
   const handleAddToPlaylist = async (trackUri: string) => {
-    console.log('handleAddToPlaylist called with:', trackUri);
     const token = await getValidAccessToken();
-    console.log('Token status:', token ? 'Present' : 'Missing');
 
     if (!token) {
-      console.log('No token, triggering login flow');
       // Trigger login flow
       const width = 450;
       const height = 730;
@@ -100,24 +91,19 @@ export default function Home() {
       return;
     }
 
-    // Check if we have user profile, if not fetch it
-    if (!currentUser) {
-      console.log('Fetching user profile...');
-      const profile = await getUserProfile();
-      console.log('User profile result:', profile);
-      if (profile) {
-        setCurrentUser(profile);
-      } else {
-        console.error('Failed to fetch user profile');
-        alert('Failed to load user profile. Please try logging in again.');
-        // Optionally clear tokens here to force re-login
-        return;
-      }
+    // Fetch user profile
+    const profile = await getUserProfile();
+
+    if (!profile) {
+      alert('Failed to load user profile. Please try logging in again.');
+      return;
     }
 
-    console.log('Setting selected track and showing selector');
+    setCurrentUser(profile);
     setSelectedTrackUri(trackUri);
-    setShowPlaylistSelector(true);
+    setTimeout(() => {
+      setShowPlaylistSelector(true);
+    }, 0);
   };
 
   const onPlaylistSelected = async (playlistId: string) => {
@@ -252,13 +238,58 @@ export default function Home() {
       const imagesBase64 = uploadedImages.map(img => img.url);
       const songs = await identifySongsFromImages(imagesBase64);
 
+      // Get token for Spotify search
+      const token = await getSpotifyAccessToken();
+
+      // Search for each song on Spotify immediately
+      const songsWithSpotify = await Promise.all(songs.map(async (song) => {
+        try {
+          const track = await searchTrack(token, `${song.title} ${song.artist}`);
+
+          let genre: string | undefined;
+          if (track?.artists?.[0]) {
+            const primaryArtist = track.artists[0];
+            try {
+              const artistById = primaryArtist.id ? await getArtist(token, primaryArtist.id) : null;
+              const artistBySearch = !artistById && primaryArtist.name ? await searchArtist(token, primaryArtist.name) : null;
+              const artist = artistById || artistBySearch;
+              if (artist?.genres?.length) {
+                genre = artist.genres.slice(0, 2).join(' / ');
+              }
+            } catch (e) {
+              console.warn('Genre fetch failed', e);
+            }
+          }
+
+          return {
+            id: Math.random().toString(36).substr(2, 9),
+            title: song.title,
+            artist: song.artist,
+            explanation: song.explanation,
+            status: track ? 'found' : 'not_found',
+            spotifyId: track?.id,
+            spotifyTrack: track || undefined,
+            genre
+          } as StagedSong;
+        } catch (e) {
+          console.error(`Failed to search for ${song.title}`, e);
+          return {
+            id: Math.random().toString(36).substr(2, 9),
+            title: song.title,
+            artist: song.artist,
+            explanation: song.explanation,
+            status: 'not_found'
+          } as StagedSong;
+        }
+      }));
+
       clearInterval(progressInterval);
       setProgress(100);
 
       // Small delay to show 100%
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      songs.forEach(song => addSong(song.title, song.artist, song.explanation));
+      setStagedSongs(prev => [...prev, ...songsWithSpotify]);
     } catch (error) {
       console.error("Analysis failed:", error);
       alert("Failed to analyze images. Check API key and console.");
@@ -284,81 +315,44 @@ export default function Home() {
   // --- Player Generation ---
   const generatePlayer = async () => {
     if (stagedSongs.length === 0) return;
-    setIsGenerating(true);
-    setProgress(0);
-
-    try {
-      const token = await getSpotifyAccessToken();
-      const total = stagedSongs.length;
-      let completed = 0;
-
-      const updatedSongs = await Promise.all(stagedSongs.map(async (song) => {
-        if (song.spotifyId) {
-          completed++;
-          setProgress((completed / total) * 100);
-          return song;
-        }
-
-        try {
-          const track = await searchTrack(token, `${song.title} ${song.artist}`);
-          completed++;
-          setProgress((completed / total) * 100);
-
-          let genre: string | undefined;
-          if (track?.artists?.[0]) {
-            const primaryArtist = track.artists[0];
-            try {
-              // Prefer direct artist lookup by id for more reliable genres
-              const artistById = primaryArtist.id ? await getArtist(token, primaryArtist.id) : null;
-              const artistBySearch = !artistById && primaryArtist.name ? await searchArtist(token, primaryArtist.name) : null;
-              const artist = artistById || artistBySearch;
-              if (artist?.genres?.length) {
-                genre = artist.genres.slice(0, 2).join(' / ');
-              }
-            } catch (e) {
-              console.warn('Genre fetch failed', e);
-            }
-          }
-
-          return {
-            ...song,
-            status: track ? 'found' : 'not_found',
-            spotifyId: track?.id,
-            spotifyTrack: track || undefined,
-            genre
-          } as StagedSong;
-        } catch (e) {
-          completed++;
-          setProgress((completed / total) * 100);
-          return { ...song, status: 'not_found' } as StagedSong;
-        }
-      }));
-
-      setStagedSongs(updatedSongs);
-
-      // Small delay to show 100%
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      setPlayerMode(true);
-    } catch (error) {
-      console.error("Generation failed:", error);
-      alert("Failed to generate player. Check API keys.");
-    } finally {
-      // Artificial delay for debugging/UX
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      setIsGenerating(false);
-      setProgress(0);
-    }
+    // Since we already fetched Spotify data, we can just switch mode
+    setPlayerMode(true);
   };
 
   const handleAddToPlaylistClick = async () => {
-    const user = await getUserProfile();
-    if (!user) {
-      alert('Please connect your Spotify account in the header first.');
+    console.log('handleAddToPlaylistClick called');
+
+    // First check if we have a valid token
+    const token = await getValidAccessToken();
+    console.log('Token status:', token ? 'exists' : 'missing');
+
+    if (!token) {
+      // Open login in popup
+      const width = 450;
+      const height = 730;
+      const left = window.screen.width / 2 - width / 2;
+      const top = window.screen.height / 2 - height / 2;
+
+      window.open(
+        '/api/spotify/login',
+        'Spotify Login',
+        `width=${width},height=${height},left=${left},top=${top}`
+      );
       return;
     }
+
+    // Get user profile
+    const user = await getUserProfile();
+    console.log('User profile:', user?.display_name || 'null');
+
+    if (!user) {
+      alert('Failed to get user profile. Please try again.');
+      return;
+    }
+
     setCurrentUser(user);
     setShowPlaylistSelector(true);
+    console.log('Showing playlist selector');
   };
 
   const handlePlaylistSelected = async (playlistId: string) => {
@@ -411,6 +405,7 @@ export default function Home() {
             style={{ animationDuration: '10s' }}
           />
         </div>
+
 
         {/* Main Container - FIXED 400px width */}
         <div className="relative z-10" style={{ width: '100%', maxWidth: '400px', margin: '0 auto' }}>
@@ -556,7 +551,7 @@ export default function Home() {
                       <Upload className="w-4 h-4 text-slate-400" />
                       <h2 className="text-sm font-medium text-white">Upload Images</h2>
                     </div>
-                    <SpotifyAuth />
+                    <SettingsButton onClick={() => setIsSettingsOpen(true)} />
                   </div>
 
                   {/* Upload Zone - simplified */}
@@ -741,7 +736,7 @@ export default function Home() {
                   </div>
 
                   {/* Song List */}
-                  <div className="mt-6 max-h-[300px] overflow-y-auto pr-2 space-y-1.5 relative z-10 custom-scrollbar">
+                  <div className="mt-6 max-h-[400px] overflow-y-auto pr-2 space-y-3 relative z-10 custom-scrollbar">
                     {stagedSongs.length === 0 && (
                       <div className="h-[150px] flex flex-col items-center justify-center text-slate-500 opacity-50">
                         <Music className="w-8 h-8 mb-2" />
@@ -751,27 +746,53 @@ export default function Home() {
                     {stagedSongs.map((song, index) => (
                       <div
                         key={song.id}
-                        className="aurora-card flex items-center gap-2 p-2 rounded-lg transition-all duration-300 group/item hover:border-white/15"
+                        className="aurora-card p-3 rounded-xl transition-all duration-300 group/item hover:bg-white/5 border border-transparent hover:border-white/10"
                         style={{
                           animation: 'slideIn 0.5s ease',
                           animationDelay: `${index * 50}ms`
                         }}
                       >
-                        <div className="w-6 h-6 rounded bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 backdrop-blur-xl border border-white/10 flex items-center justify-center font-medium text-white/80 text-[10px]">
-                          {index + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium truncate text-white/90 text-xs group-hover/item:text-white transition-colors">
-                            {song.title}
+                        {song.spotifyId ? (
+                          <div className="relative">
+                            <iframe
+                              src={`https://open.spotify.com/embed/track/${song.spotifyId}?utm_source=generator&theme=0`}
+                              width="100%"
+                              height="80"
+                              frameBorder="0"
+                              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                              loading="lazy"
+                              className="rounded-lg shadow-sm"
+                            />
+                            <button
+                              onClick={() => removeSong(song.id)}
+                              className="absolute -top-2 -right-2 p-1.5 bg-black/50 hover:bg-red-500/80 text-white rounded-full backdrop-blur-sm transition-all opacity-0 group-hover/item:opacity-100 shadow-lg border border-white/10"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate">{song.artist}</div>
-                        </div>
-                        <button
-                          onClick={() => removeSong(song.id)}
-                          className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded transition-all opacity-0 group-hover/item:opacity-100"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        ) : (
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 flex items-center justify-center font-bold text-white/40 text-sm">
+                              {index + 1}
+                            </div>
+                            <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
+                              <div className="font-semibold truncate text-white text-sm group-hover/item:text-violet-200 transition-colors">
+                                {song.title}
+                              </div>
+                              <div className="text-xs text-slate-400 truncate flex items-center gap-1.5">
+                                <span className="w-1 h-1 rounded-full bg-slate-600"></span>
+                                {song.artist}
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => removeSong(song.id)}
+                              className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all opacity-0 group-hover/item:opacity-100"
+                              title="Remove track"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -808,7 +829,6 @@ export default function Home() {
         <SettingsModal
           isOpen={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
-          onSave={() => { }}
         />
 
         <LoadingOverlay
@@ -823,25 +843,16 @@ export default function Home() {
         />
       </main >
 
-      {
-        showPlaylistSelector && currentUser && (
-          <>
-            <div className="fixed top-0 left-0 z-[9999] bg-red-500 text-white p-4">
-              DEBUG: Selector Should be Visible
-              <br />
-              User ID: {currentUser.id}
-            </div>
-            <PlaylistSelector
-              userId={currentUser.id}
-              onSelect={onPlaylistSelected}
-              onClose={() => {
-                setShowPlaylistSelector(false);
-                setSelectedTrackUri(null);
-              }}
-            />
-          </>
-        )
-      }
+      {showPlaylistSelector && currentUser && (
+        <PlaylistSelector
+          userId={currentUser.id}
+          onSelect={onPlaylistSelected}
+          onClose={() => {
+            setShowPlaylistSelector(false);
+            setSelectedTrackUri(null);
+          }}
+        />
+      )}
     </>
   );
 }

@@ -56,14 +56,15 @@ export default function SpotifyAuth({ onLoginChange, compact = false }: SpotifyA
 			<div className="relative group">
 				{/* User Avatar */}
 				<button
-					className="relative w-5 h-5 rounded-full overflow-hidden ring-1 ring-[#1DB954]/40 hover:ring-[#1DB954]/60 transition-all"
+					className="relative rounded-full overflow-hidden ring-1 ring-[#1DB954]/40 hover:ring-[#1DB954]/60 transition-all"
+					style={{ width: '20px', height: '20px' }}
 					title={`Connected as ${user.display_name}`}
 				>
 					{user.images?.[0]?.url ? (
 						<img
 							src={user.images[0].url}
 							alt={user.display_name}
-							className="w-full h-full object-cover"
+							style={{ width: '20px', height: '20px', objectFit: 'cover' }}
 						/>
 					) : (
 						<div className="w-full h-full bg-gradient-to-br from-[#1DB954] to-emerald-600 flex items-center justify-center">
