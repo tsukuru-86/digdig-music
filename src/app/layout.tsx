@@ -8,7 +8,7 @@ import "./globals.css";
 const outfit = Outfit({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "ScanPlay",
+  title: "Pic2Play",
   description: "Identify artists from photos and listen to their music",
 };
 

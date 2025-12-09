@@ -114,7 +114,7 @@ export async function initializePlayer(getAccessToken: () => Promise<string | nu
 
 	console.log('[Spotify Player] Creating player instance...');
 	player = new window.Spotify.Player({
-		name: 'ScanPlay Web Player',
+		name: 'Pic2Play Web Player',
 		getOAuthToken: async (cb: (token: string) => void) => {
 			const accessToken = await getAccessToken();
 			if (accessToken) cb(accessToken);

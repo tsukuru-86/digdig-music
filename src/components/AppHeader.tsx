@@ -14,7 +14,7 @@ export default function AppHeader({ onOpenSettings }: HeaderProps) {
 						<Scan className="w-5 h-5 text-white" />
 					</div>
 					<span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70 group-hover:to-white transition-all duration-300">
-						ScanPlay
+						Pic2Play
 					</span>
 				</div>
 

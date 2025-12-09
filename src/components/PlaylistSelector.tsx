@@ -14,7 +14,7 @@ export default function PlaylistSelector({ userId, onSelect, onClose }: Playlist
 	const [playlists, setPlaylists] = useState<SpotifyPlaylist[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [mode, setMode] = useState<'select' | 'create'>('select');
-	const [newPlaylistName, setNewPlaylistName] = useState(`ScanPlay - ${new Date().toLocaleDateString()}`);
+	const [newPlaylistName, setNewPlaylistName] = useState(`Pic2Play - ${new Date().toLocaleDateString()}`);
 	const [creating, setCreating] = useState(false);
 
 	useEffect(() => {

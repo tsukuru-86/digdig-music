@@ -74,7 +74,7 @@ export default function AppleMusicAuth({ onLoginChange, compact = false }: Apple
 
       await window.MusicKit.configure({
         developerToken,
-        app: { name: 'ScanPlay', build: '1.0.0' }
+        app: { name: 'Pic2Play', build: '1.0.0' }
       });
 
       const music = window.MusicKit.getInstance();

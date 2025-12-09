@@ -121,7 +121,7 @@ export async function createPlaylist(userId: string, name: string): Promise<Spot
 		},
 		body: JSON.stringify({
 			name: name,
-			description: 'Created with ScanPlay',
+			description: 'Created with Pic2Play',
 			public: false
 		})
 	});
