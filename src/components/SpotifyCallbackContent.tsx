@@ -5,6 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { saveTokens } from '@/lib/spotify-user';
 import { Loader2 } from 'lucide-react';
 
+declare global {
+	interface Window {
+		gtag?: (...args: any[]) => void;
+	}
+}
+
 export default function SpotifyCallbackContent() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
@@ -41,6 +47,12 @@ export default function SpotifyCallbackContent() {
 			}
 
 			saveTokens(data);
+
+			// Track successful Spotify login
+			if (typeof window !== 'undefined' && window.gtag) {
+				window.gtag('event', 'spotify_login', { event_category: 'authentication' });
+			}
+
 			setStatus('Success! Redirecting...');
 			setTimeout(() => router.push('/'), 1000);
 		} catch (error) {

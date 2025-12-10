@@ -10,6 +10,7 @@ import { identifySongsFromImages } from '@/lib/gemini';
 import { getSpotifyAccessToken, getArtist, searchArtist, searchTrack, SpotifyTrack } from '@/lib/spotify';
 import { createPlaylist, addTracksToPlaylist, getUserProfile, getValidAccessToken } from '@/lib/spotify-user';
 import { playTrack } from '@/lib/spotify-player';
+import { analytics } from '@/lib/analytics';
 import PlaylistSelector from '@/components/PlaylistSelector';
 
 
@@ -111,6 +112,8 @@ export default function Home() {
 
     try {
       await addTracksToPlaylist(playlistId, [selectedTrackUri]);
+      // Track add to playlist
+      analytics.addToPlaylist(1);
       alert('Successfully added to playlist!');
       setShowPlaylistSelector(false);
       setSelectedTrackUri(null);
@@ -173,18 +176,20 @@ export default function Home() {
   };
 
   const handleFiles = (files: File[]) => {
-    files.forEach(file => {
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          setUploadedImages(prev => [...prev, {
-            id: Math.random().toString(36).substr(2, 9),
-            url: e.target?.result as string,
-            file
-          }]);
-        };
-        reader.readAsDataURL(file);
-      }
+    const imageFiles = files.filter(file => file.type.startsWith('image/'));
+    if (imageFiles.length > 0) {
+      analytics.imageUpload(imageFiles.length);
+    }
+    imageFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setUploadedImages(prev => [...prev, {
+          id: Math.random().toString(36).substr(2, 9),
+          url: e.target?.result as string,
+          file
+        }]);
+      };
+      reader.readAsDataURL(file);
     });
   };
 
@@ -225,6 +230,9 @@ export default function Home() {
     if (uploadedImages.length === 0) return;
     setIsAnalyzing(true);
     setProgress(0);
+
+    // Track scan start
+    analytics.scanStart(uploadedImages.length);
 
     // Simulate progress for AI analysis
     const progressInterval = setInterval(() => {
@@ -289,6 +297,9 @@ export default function Home() {
       // Small delay to show 100%
       await new Promise(resolve => setTimeout(resolve, 500));
 
+      // Track scan complete with song count
+      analytics.scanComplete(songsWithSpotify.filter(s => s.spotifyId).length);
+
       setStagedSongs(prev => [...prev, ...songsWithSpotify]);
     } catch (error) {
       console.error("Analysis failed:", error);
@@ -315,6 +326,8 @@ export default function Home() {
   // --- Player Generation ---
   const generatePlayer = async () => {
     if (stagedSongs.length === 0) return;
+    // Track Get Started click
+    analytics.getStarted(stagedSongs.filter(s => s.spotifyId).length);
     // Since we already fetched Spotify data, we can just switch mode
     setPlayerMode(true);
   };
