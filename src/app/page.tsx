@@ -532,17 +532,6 @@ export default function Home() {
               // --- Editor View ---
               <div className="space-y-4 animate-in fade-in duration-700">
 
-                {/* Pic2Play Logo - outside card, centered */}
-                <div className="flex justify-center mb-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/logo.png"
-                    alt="Pic2Play"
-                    className="w-full max-w-[160px] h-auto object-contain"
-                    style={{ mixBlendMode: 'screen' }}
-                  />
-                </div>
-
                 {/* Image Upload Section - as a card */}
                 <div className="aurora-card rounded-xl p-4">
                   {/* Card Header */}
