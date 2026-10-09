@@ -27,6 +27,12 @@ export async function GET() {
 		redirect_uri: redirectUri,
 		show_dialog: 'true'
 	});
+	const state = crypto.randomUUID();
+	params.set('state', state);
 
-	return NextResponse.redirect(`https://accounts.spotify.com/authorize?${params.toString()}`);
+	const response = NextResponse.redirect(`https://accounts.spotify.com/authorize?${params.toString()}`);
+	response.cookies.set('spotify_oauth_state', state, {
+		httpOnly: true, sameSite: 'lax', secure: redirectUri.startsWith('https:'), path: '/', maxAge: 600
+	});
+	return response;
 }

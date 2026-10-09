@@ -3,25 +3,32 @@
 import { useState, useEffect } from 'react';
 import { Settings } from 'lucide-react';
 import { getValidAccessToken, getUserProfile, clearTokens } from '@/lib/spotify-user';
+import { initializeMusicKit, getMusicUserToken } from '@/lib/apple-music';
 
 interface SettingsModalProps {
 	isOpen: boolean;
 	onClose: () => void;
 }
 
+const APPLE_STORAGE_KEY = 'apple_music_user_token';
+
 export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 	const [spotifyConnected, setSpotifyConnected] = useState(false);
 	const [spotifyUser, setSpotifyUser] = useState<any>(null);
+	const [appleMusicConnected, setAppleMusicConnected] = useState(false);
 	const [loading, setLoading] = useState(true);
+	const [appleMusicLoading, setAppleMusicLoading] = useState(false);
 
 	useEffect(() => {
 		if (isOpen) {
-			checkSpotifyConnection();
+			checkConnections();
 		}
 	}, [isOpen]);
 
-	const checkSpotifyConnection = async () => {
+	const checkConnections = async () => {
 		setLoading(true);
+
+		// Check Spotify
 		const token = await getValidAccessToken();
 		if (token) {
 			const profile = await getUserProfile();
@@ -33,6 +40,11 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 			setSpotifyConnected(false);
 			setSpotifyUser(null);
 		}
+
+		// Check Apple Music
+		const appleMusicToken = getMusicUserToken();
+		setAppleMusicConnected(!!appleMusicToken);
+
 		setLoading(false);
 	};
 
@@ -44,6 +56,28 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 		clearTokens();
 		setSpotifyConnected(false);
 		setSpotifyUser(null);
+	};
+
+	const handleAppleMusicConnect = async () => {
+		setAppleMusicLoading(true);
+		try {
+			const music = await initializeMusicKit();
+			const musicUserToken = await music.authorize();
+			if (musicUserToken) {
+				localStorage.setItem(APPLE_STORAGE_KEY, musicUserToken);
+				setAppleMusicConnected(true);
+			}
+		} catch (error: any) {
+			console.error('Apple Music auth failed:', error);
+			alert(`Apple Music connection failed: ${error?.message || 'Unknown error'}`);
+		} finally {
+			setAppleMusicLoading(false);
+		}
+	};
+
+	const handleAppleMusicDisconnect = () => {
+		localStorage.removeItem(APPLE_STORAGE_KEY);
+		setAppleMusicConnected(false);
 	};
 
 	if (!isOpen) return null;
@@ -151,22 +185,50 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 										<circle cx="15" cy="16" r="3" fill="white" />
 									</svg>
 								</div>
-								<span style={{ fontSize: '17px', fontWeight: 600, color: '#000000' }}>Apple Music</span>
+								<div>
+									<span style={{ fontSize: '17px', fontWeight: 600, color: '#000000', display: 'block' }}>Apple Music</span>
+									{appleMusicConnected && (
+										<span style={{ fontSize: '13px', color: '#86868b' }}>接続済み</span>
+									)}
+								</div>
 							</div>
 
-							{/* Development Status Button */}
-							<span
-								style={{
-									padding: '6px 12px',
-									backgroundColor: '#f2f2f7',
-									borderRadius: '16px',
-									fontSize: '13px',
-									color: '#86868b',
-									fontWeight: 500,
-								}}
-							>
-								開発中
-							</span>
+							{/* Connect/Disconnect Button */}
+							{appleMusicConnected ? (
+								<button
+									onClick={handleAppleMusicDisconnect}
+									style={{
+										padding: '8px 16px',
+										backgroundColor: '#f2f2f7',
+										borderRadius: '20px',
+										fontSize: '15px',
+										color: '#ff3b30',
+										fontWeight: 500,
+										border: 'none',
+										cursor: 'pointer',
+									}}
+								>
+									接続解除
+								</button>
+							) : (
+								<button
+									onClick={handleAppleMusicConnect}
+									disabled={appleMusicLoading}
+									style={{
+										padding: '8px 16px',
+										background: 'linear-gradient(135deg, #fc5c7d, #e73c4e)',
+										borderRadius: '20px',
+										fontSize: '15px',
+										color: '#ffffff',
+										fontWeight: 500,
+										border: 'none',
+										cursor: appleMusicLoading ? 'wait' : 'pointer',
+										opacity: appleMusicLoading ? 0.7 : 1,
+									}}
+								>
+									{appleMusicLoading ? '接続中...' : '接続'}
+								</button>
+							)}
 						</div>
 					</div>
 

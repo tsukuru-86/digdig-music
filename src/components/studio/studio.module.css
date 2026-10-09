@@ -1,0 +1,1749 @@
+/*
+ * Studio — the add images → scan → tracklist screen.
+ * Speaks the same visual language as the player view (Shazam-style cards,
+ * cyan→violet play gradient, gold pills, glass panels, Inter) but is
+ * self-contained: it does not rely on Tailwind utilities.
+ */
+
+.studio {
+	--bg: #0a0e27;
+	--glass: rgba(15, 23, 42, 0.42);
+	--glass-strong: rgba(30, 41, 82, 0.45);
+	--edge: rgba(255, 255, 255, 0.07);
+	--edge-strong: rgba(255, 255, 255, 0.16);
+	--text: #f8fafc;
+	--text-2: #cbd5e1;
+	--text-3: #94a3b8;
+	--text-4: #64748b;
+	--cyan: #22d3ee;
+	--violet: #8b5cf6;
+	--play: linear-gradient(140deg, #22d3ee, #8b5cf6);
+	--play-glow: 0 14px 32px rgba(139, 92, 246, 0.4), 0 0 30px rgba(34, 211, 238, 0.2);
+	--play-ink: #0b1020;
+	--headline: linear-gradient(100deg, #67e8f9 0%, #a78bfa 55%, #f0abfc 100%);
+	--gold-ink: #fef9c3;
+	--gold-pill: linear-gradient(120deg, rgba(234, 179, 8, 0.25), rgba(99, 102, 241, 0.22));
+	--indigo-ink: #c7d2fe;
+	--emerald: #34d399;
+	--amber: #fbbf24;
+	--rose: #fb7185;
+	--font-ui: 'Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	position: relative;
+	isolation: isolate;
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-ui);
+	font-size: 15px;
+	line-height: 1.6;
+	/* Break Japanese at phrase boundaries where supported (needs lang="ja") */
+	word-break: auto-phrase;
+	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* Aurora light behind everything, same hues as the player */
+.studio::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(36rem 28rem at 12% -8%, rgba(139, 92, 246, 0.24), transparent 65%),
+		radial-gradient(30rem 24rem at 100% 4%, rgba(34, 211, 238, 0.13), transparent 65%),
+		radial-gradient(42rem 34rem at 78% 108%, rgba(99, 102, 241, 0.2), transparent 70%);
+}
+
+/* Tailwind's preflight isn't loaded, so set the basics ourselves */
+.studio,
+.studio *,
+.studio *::before,
+.studio *::after {
+	box-sizing: border-box;
+}
+
+/* Things scrolled into view (focus, scrollIntoView) must clear the sticky dock */
+.studio :is(button, textarea, a, li) {
+	scroll-margin-bottom: 11rem;
+}
+
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.gradientText {
+	background: var(--headline);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	/* text-shadow would paint over clipped text; glow with a filter instead */
+	text-shadow: none;
+	filter: drop-shadow(0 2px 18px rgba(139, 92, 246, 0.35));
+}
+
+/* ---------- shared button reset ---------- */
+
+.iconButton,
+.textButton,
+.linkButton,
+.dropzone,
+.addTile,
+.tileRemove,
+.rowRemove,
+.entryToggle,
+.smallButton,
+.primary,
+.secondary,
+.toastAction,
+.noticeClose,
+.bannerClear,
+.artButton {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+	text-align: inherit;
+	cursor: pointer;
+}
+
+:is(.iconButton, .textButton, .linkButton, .dropzone, .addTile, .tileRemove, .rowRemove, .entryToggle, .smallButton, .primary, .secondary, .toastAction, .noticeClose, .bannerClear, .artButton):focus-visible {
+	outline: 2px solid #a78bfa;
+	outline-offset: 3px;
+}
+
+:is(.textButton, .smallButton, .primary, .secondary, .tileRemove, .bannerClear):disabled {
+	cursor: default;
+}
+
+.spin {
+	animation: spin 0.9s linear infinite;
+}
+
+/* ---------- frame ---------- */
+
+.frame {
+	position: relative;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 36rem;
+	margin: 0 auto;
+	padding: 0 1.25rem;
+}
+
+.topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: max(1rem, env(safe-area-inset-top)) 0 0.5rem;
+}
+
+.wordmark {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	font-size: 1.3rem;
+	font-weight: 900;
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+
+.wordmark b {
+	font-weight: inherit;
+	background: var(--play);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+.logoMark {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 0.65rem;
+	filter: drop-shadow(0 6px 14px rgba(139, 92, 246, 0.45));
+}
+
+.iconButton {
+	width: 2.5rem;
+	height: 2.5rem;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	color: #e2e8f0;
+	background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.6));
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.35);
+	transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.iconButton:hover {
+	transform: translateY(-1px);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+.iconButton svg {
+	width: 1.1rem;
+	height: 1.1rem;
+}
+
+/* ---------- hero (empty state) ---------- */
+
+.hero {
+	padding-top: 2.5rem;
+	animation: rise 0.7s var(--ease-out) both;
+}
+
+.eyebrow {
+	display: inline-flex;
+	margin: 0;
+	padding: 0.3rem 0.8rem;
+	border-radius: 999px;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--gold-ink);
+	background: var(--gold-pill);
+	box-shadow: 0 8px 20px rgba(234, 179, 8, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.heroTitle {
+	margin: 1rem 0 0;
+	font-size: clamp(2.1rem, 9vw, 3rem);
+	font-weight: 900;
+	line-height: 1.16;
+	letter-spacing: -0.02em;
+	font-feature-settings: 'palt';
+	text-shadow: 0 2px 30px rgba(139, 92, 246, 0.25);
+}
+
+.lede {
+	margin: 1.1rem 0 0;
+	max-width: 30rem;
+	font-size: 0.94rem;
+	line-height: 1.85;
+	color: var(--text-2);
+}
+
+/* ---------- drop zone: an aurora card with a Shazam-style orb ---------- */
+
+.dropzone {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	width: 100%;
+	min-height: 17rem;
+	margin-top: 2rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	padding: 2.25rem 1.5rem 2rem;
+	border-radius: 2rem;
+	text-align: center;
+	background:
+		radial-gradient(circle at 20% 20%, rgba(124, 58, 237, 0.2), transparent 40%),
+		radial-gradient(circle at 80% 10%, rgba(34, 211, 238, 0.16), transparent 42%),
+		linear-gradient(135deg, rgba(99, 102, 241, 0.26), rgba(14, 165, 233, 0.14), rgba(99, 102, 241, 0.22));
+	background-size: 180% 180%;
+	box-shadow:
+		0 24px 70px rgba(0, 0, 0, 0.5),
+		inset 0 0 0 1px rgba(99, 102, 241, 0.32),
+		0 0 80px rgba(99, 102, 241, 0.16);
+	transition: transform 0.3s var(--ease-out), box-shadow 0.3s;
+	animation: rise 0.7s 0.08s var(--ease-out) both, aurora 14s ease-in-out infinite;
+}
+
+/* Slow sheen across the card; oversized so its edges never show inside it */
+.dropzone::after {
+	content: '';
+	position: absolute;
+	inset: -40% -60%;
+	z-index: -1;
+	background: linear-gradient(120deg, transparent 42%, rgba(255, 255, 255, 0.09) 50%, transparent 58%);
+	animation: sheen 7s ease-in-out infinite;
+	pointer-events: none;
+}
+
+.dropzone:hover {
+	transform: translateY(-4px);
+	box-shadow:
+		0 30px 80px rgba(0, 0, 0, 0.55),
+		inset 0 0 0 1px rgba(139, 92, 246, 0.5),
+		0 0 110px rgba(99, 102, 241, 0.3);
+}
+
+.dropzone:active {
+	transform: translateY(-1px) scale(0.995);
+}
+
+.dropzone[data-compact] {
+	min-height: 11rem;
+	margin-top: 0;
+	padding: 1.5rem;
+	border-radius: 1.5rem;
+	animation: aurora 14s ease-in-out infinite;
+}
+
+.orb {
+	position: relative;
+	width: 5.5rem;
+	height: 5.5rem;
+	margin-bottom: 1.1rem;
+	display: grid;
+	place-items: center;
+}
+
+.orbRing {
+	position: absolute;
+	inset: 0;
+	border-radius: 999px;
+	border: 1.5px solid rgba(139, 92, 246, 0.55);
+	animation: ripple 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.orbRing + .orbRing {
+	border-color: rgba(34, 211, 238, 0.5);
+	animation-delay: 1.3s;
+}
+
+.orbCore {
+	position: relative;
+	overflow: hidden;
+	width: 100%;
+	height: 100%;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	background: var(--play);
+	color: var(--play-ink);
+	box-shadow: var(--play-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+	transition: transform 0.35s var(--ease-out);
+}
+
+.orbCore::before {
+	content: '';
+	position: absolute;
+	inset: -50%;
+	background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.4) 50%, transparent 60%);
+	animation: glint 3s ease-in-out infinite;
+}
+
+.orbCore svg {
+	position: relative;
+	width: 1.9rem;
+	height: 1.9rem;
+}
+
+.dropzone:hover .orbCore {
+	transform: scale(1.06);
+}
+
+.dropzone[data-compact] .orb {
+	width: 3.75rem;
+	height: 3.75rem;
+	margin-bottom: 0.75rem;
+}
+
+.dropzone[data-compact] .orbCore svg {
+	width: 1.4rem;
+	height: 1.4rem;
+}
+
+.dropTitle {
+	font-size: 1.15rem;
+	font-weight: 800;
+	letter-spacing: 0.01em;
+	text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.dropHint {
+	font-size: 0.8rem;
+	color: var(--text-2);
+	opacity: 0.8;
+}
+
+.hintTouch {
+	display: none;
+}
+
+@media (hover: none) {
+	.hintPointer {
+		display: none;
+	}
+
+	.hintTouch {
+		display: inline;
+	}
+}
+
+.dropMeta {
+	margin: 0.9rem 0 0;
+	text-align: center;
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--text-4);
+}
+
+.steps {
+	margin: 2.25rem 0 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.5rem;
+	animation: rise 0.7s 0.16s var(--ease-out) both;
+}
+
+.steps li {
+	padding: 0.85rem 0.8rem;
+	border-radius: 1rem;
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1.5;
+	color: var(--text-2);
+	background: var(--glass);
+	box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.steps span {
+	display: block;
+	margin-bottom: 0.3rem;
+	font-size: 0.62rem;
+	font-weight: 800;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	background: var(--play);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+.linkButton {
+	margin-top: 1.75rem;
+	font-size: 0.85rem;
+	color: var(--text-3);
+	text-decoration: underline;
+	text-decoration-color: rgba(255, 255, 255, 0.2);
+	text-underline-offset: 0.3em;
+	transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.linkButton:hover {
+	color: var(--text);
+	text-decoration-color: var(--cyan);
+}
+
+/* ---------- sections ---------- */
+
+.layout {
+	display: flex;
+	flex-direction: column;
+}
+
+.section {
+	min-width: 0;
+	padding-top: 1.75rem;
+}
+
+.inputColumn {
+	position: relative;
+}
+
+.sectionHead {
+	position: relative;
+	display: flex;
+	align-items: flex-end;
+	gap: 0.75rem;
+	margin-bottom: 1.1rem;
+	padding-bottom: 0.75rem;
+}
+
+/* Hairline that fades out at both ends, like the player's glass cards */
+.sectionHead::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 1px;
+	background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+}
+
+.sectionHeading {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.sectionEyebrow,
+.bannerLabel {
+	font-size: 0.62rem;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #a5b4fc;
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: 1.2rem;
+	font-weight: 800;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+}
+
+.sectionMeta {
+	margin-left: auto;
+	padding-bottom: 0.2rem;
+	font-size: 0.75rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.06em;
+	color: var(--text-3);
+}
+
+.textButton {
+	flex: none;
+	padding: 0.4rem 0.75rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--text-2);
+	background: rgba(255, 255, 255, 0.05);
+	box-shadow: inset 0 0 0 1px var(--edge);
+	transition: color 0.2s, background-color 0.2s;
+}
+
+.textButton:hover:not(:disabled) {
+	color: #fecdd3;
+	background: rgba(248, 113, 113, 0.12);
+}
+
+.textButton:disabled {
+	opacity: 0.4;
+}
+
+/* ---------- contact sheet ---------- */
+
+.sheet {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.65rem;
+}
+
+@media (min-width: 30rem) {
+	.sheet {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+/* Rows and tiles hold buttons: overflow: clip (not hidden) so focusing one can't scroll the box's content. */
+.tile {
+	position: relative;
+	aspect-ratio: 3 / 4;
+	overflow: hidden;
+	overflow: clip;
+	border-radius: 1.1rem;
+	background: #0a0f24;
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+	animation: tileIn 0.45s var(--ease-out) both;
+}
+
+.tileImage {
+	object-fit: cover;
+}
+
+/* Same fade-to-navy as the player's artwork cards */
+.tile::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(to bottom, transparent 35%, rgba(10, 14, 39, 0.55) 65%, rgba(10, 14, 39, 0.92) 100%);
+	pointer-events: none;
+}
+
+.tileIndex {
+	position: absolute;
+	left: 0.65rem;
+	bottom: 0.5rem;
+	z-index: 2;
+	font-size: 0.8rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+	color: #fff;
+	text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.tileDone {
+	position: absolute;
+	right: 0.55rem;
+	bottom: 0.55rem;
+	z-index: 2;
+	width: 1.3rem;
+	height: 1.3rem;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	background: var(--play);
+	color: var(--play-ink);
+	box-shadow: 0 4px 14px rgba(139, 92, 246, 0.5);
+}
+
+.tileDone svg {
+	width: 0.75rem;
+	height: 0.75rem;
+	stroke-width: 3.25;
+}
+
+.tileRemove {
+	position: absolute;
+	top: 0.45rem;
+	right: 0.45rem;
+	z-index: 3;
+	width: 1.85rem;
+	height: 1.85rem;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	color: #fecdd3;
+	background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.14), rgba(0, 0, 0, 0.72));
+	box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.35), 0 8px 20px rgba(0, 0, 0, 0.35);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+
+/* Keep the visible button small but give fingers a 44px target */
+.tileRemove::before {
+	content: '';
+	position: absolute;
+	inset: -0.5rem;
+}
+
+.tileRemove:hover:not(:disabled) {
+	transform: scale(1.06);
+	box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.6), 0 12px 26px rgba(248, 113, 113, 0.25);
+}
+
+.tileRemove:disabled {
+	opacity: 0;
+}
+
+.tileRemove svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.tileLoading {
+	background: linear-gradient(100deg, rgba(99, 102, 241, 0.08) 30%, rgba(139, 92, 246, 0.2) 50%, rgba(99, 102, 241, 0.08) 70%) 0 0 / 200% 100%;
+	animation: tileIn 0.45s var(--ease-out) both, shimmer 1.2s linear infinite;
+}
+
+.addTile {
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	border-radius: 1.1rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: var(--text-2);
+	background: rgba(99, 102, 241, 0.08);
+	box-shadow: inset 0 0 0 1.5px rgba(129, 140, 248, 0.3);
+	transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.addTile:hover {
+	color: var(--text);
+	background: rgba(99, 102, 241, 0.16);
+	box-shadow: inset 0 0 0 1.5px rgba(139, 92, 246, 0.6), 0 0 40px rgba(99, 102, 241, 0.25);
+}
+
+.addTile svg {
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0.5rem;
+	border-radius: 999px;
+	background: var(--play);
+	color: var(--play-ink);
+	box-shadow: var(--play-glow);
+}
+
+/* Scanning: dim the frame and sweep a beam across it */
+.tile[data-scanning]::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: rgba(10, 14, 39, 0.4);
+}
+
+.scanline {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	height: 45%;
+	pointer-events: none;
+	background: linear-gradient(to bottom, rgba(139, 92, 246, 0), rgba(139, 92, 246, 0.18) 60%, rgba(34, 211, 238, 0.35));
+	border-bottom: 2px solid #67e8f9;
+	box-shadow: 0 0 22px 3px rgba(34, 211, 238, 0.55);
+	transform: translateY(-100%);
+	animation: scan 1.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* ---------- playlist banner ---------- */
+
+.trackSection {
+	scroll-margin-top: 1rem;
+}
+
+.banner {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	overflow: clip;
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	margin-bottom: 1rem;
+	padding: 1rem;
+	border-radius: 1.75rem;
+	background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(14, 165, 233, 0.12));
+	box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.bannerBackdrop {
+	position: absolute;
+	inset: -30%;
+	z-index: -2;
+	animation: fade 0.8s ease-out both;
+}
+
+.bannerBackdrop img {
+	object-fit: cover;
+	filter: blur(32px) saturate(1.6);
+	opacity: 0.75;
+}
+
+/* The player's overlay, turned sideways so the text side stays dark */
+.banner::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(100deg, rgba(10, 14, 39, 0.15) 0%, rgba(10, 14, 39, 0.65) 45%, rgba(10, 14, 39, 0.85) 100%);
+}
+
+.cover {
+	position: relative;
+	flex: none;
+	width: 5.25rem;
+	height: 5.25rem;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	border-radius: 1rem;
+	color: var(--play-ink);
+	background: var(--play);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(99, 102, 241, 0.15);
+}
+
+.cover[data-mosaic] {
+	grid-template-columns: 1fr 1fr;
+	grid-template-rows: 1fr 1fr;
+}
+
+.cover img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cover svg {
+	width: 2rem;
+	height: 2rem;
+}
+
+.bannerText {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+
+.bannerTitle {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 900;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.bannerMeta {
+	font-size: 0.78rem;
+	color: var(--text-2);
+}
+
+.bannerMeta b {
+	font-weight: 700;
+	color: var(--emerald);
+}
+
+.bannerText {
+	padding-right: 2rem;
+}
+
+.bannerClear {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	width: 2.1rem;
+	height: 2.1rem;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	color: var(--text-2);
+	background: rgba(10, 14, 39, 0.5);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	transition: color 0.2s, box-shadow 0.2s;
+}
+
+.bannerClear:hover:not(:disabled) {
+	color: #fecdd3;
+	box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.5), 0 10px 24px rgba(248, 113, 113, 0.2);
+}
+
+.bannerClear:disabled {
+	opacity: 0.4;
+}
+
+.bannerClear svg {
+	width: 0.95rem;
+	height: 0.95rem;
+}
+
+/* ---------- tracklist ---------- */
+
+.tracks {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+}
+
+.track {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	overflow: clip;
+	display: grid;
+	grid-template-columns: 1.5rem 3.5rem minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.85rem;
+	padding: 0.7rem 0.6rem 0.7rem 0.75rem;
+	border-radius: 1.25rem;
+	background: var(--glass);
+	box-shadow: inset 0 0 0 1px var(--edge);
+	animation: rowIn 0.45s var(--ease-out) both;
+}
+
+/* Album colour bleeding in from the left, like a tiny player card */
+.trackGlow {
+	position: absolute;
+	inset: -40% auto -40% -10%;
+	z-index: -2;
+	width: 70%;
+	animation: fade 0.6s ease-out both;
+}
+
+.trackGlow img {
+	object-fit: cover;
+	filter: blur(26px) saturate(1.7);
+	opacity: 0.5;
+}
+
+.track::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(90deg, rgba(10, 14, 39, 0.1), rgba(10, 14, 39, 0.55) 45%, rgba(10, 14, 39, 0.7));
+	pointer-events: none;
+}
+
+.trackNo {
+	font-size: 0.72rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	color: var(--text-3);
+}
+
+.art {
+	position: relative;
+	width: 3.5rem;
+	height: 3.5rem;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	border-radius: 0.85rem;
+	background: rgba(99, 102, 241, 0.12);
+	box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 20px rgba(99, 102, 241, 0.12);
+	color: var(--text-4);
+}
+
+.art img {
+	object-fit: cover;
+}
+
+/* The placeholder record (not the play badge) */
+.art > svg {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+
+/* The record keeps spinning while it is being looked up */
+.track[data-status='searching'] .art > svg {
+	color: #a5b4fc;
+	animation: spin 2.4s linear infinite;
+}
+
+.track[data-status='not_found'] .art,
+.track[data-status='pending'] .art {
+	opacity: 0.7;
+}
+
+.trackBody {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+}
+
+.trackTitle {
+	overflow: hidden;
+	font-size: 0.98rem;
+	font-weight: 800;
+	line-height: 1.35;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.trackArtist {
+	overflow: hidden;
+	font-size: 0.8rem;
+	color: var(--text-2);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.trackTags {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin-top: 0.3rem;
+	overflow: hidden;
+}
+
+.status,
+.genre {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.15rem 0.55rem;
+	border-radius: 999px;
+	font-size: 0.6rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	line-height: 1.5;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* Matched: the player's indigo "Spotify" badge */
+.status {
+	color: var(--indigo-ink);
+	background: rgba(99, 102, 241, 0.2);
+	box-shadow: 0 6px 16px rgba(99, 102, 241, 0.15), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.status[data-status='found'] .statusDot {
+	background: var(--emerald);
+	box-shadow: 0 0 8px var(--emerald);
+}
+
+.status[data-status='searching'] {
+	color: var(--text-2);
+	background: rgba(148, 163, 184, 0.14);
+	box-shadow: none;
+}
+
+.status[data-status='pending'] {
+	color: #fde68a;
+	background: rgba(234, 179, 8, 0.16);
+	box-shadow: none;
+}
+
+.status[data-status='not_found'] {
+	color: #fecdd3;
+	background: rgba(244, 63, 94, 0.16);
+	box-shadow: none;
+}
+
+.statusDot {
+	width: 0.38rem;
+	height: 0.38rem;
+	border-radius: 999px;
+	background: currentColor;
+}
+
+.status svg {
+	width: 0.7rem;
+	height: 0.7rem;
+}
+
+/* Genre: the player's gold pill */
+.genre {
+	flex-shrink: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: block;
+	color: var(--gold-ink);
+	background: var(--gold-pill);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.rowRemove {
+	width: 2.1rem;
+	height: 2.1rem;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	color: var(--text-3);
+	transition: color 0.2s, background-color 0.2s;
+}
+
+.rowRemove:hover {
+	color: #fecdd3;
+	background: rgba(248, 113, 113, 0.14);
+}
+
+.rowRemove svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+/* ---------- 30s previews ---------- */
+
+.artButton {
+	transition: transform 0.2s var(--ease-out), box-shadow 0.25s;
+}
+
+.artButton:hover {
+	transform: scale(1.04);
+}
+
+.artButton:active {
+	transform: scale(0.97);
+}
+
+.artPlay {
+	position: absolute;
+	right: 0.25rem;
+	bottom: 0.25rem;
+	z-index: 2;
+	width: 1.45rem;
+	height: 1.45rem;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	background: var(--play);
+	color: var(--play-ink);
+	box-shadow: 0 4px 12px rgba(139, 92, 246, 0.55);
+	transition: transform 0.2s var(--ease-out);
+}
+
+.artButton:hover .artPlay {
+	transform: scale(1.12);
+}
+
+.artPlay svg {
+	width: 0.7rem;
+	height: 0.7rem;
+	fill: currentColor;
+}
+
+.track[data-playing] {
+	box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.35), 0 12px 40px rgba(34, 211, 238, 0.12);
+}
+
+.track[data-playing] .art {
+	box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.85), 0 10px 30px rgba(34, 211, 238, 0.35);
+}
+
+.track[data-playing] .art img {
+	filter: brightness(0.5);
+}
+
+.eq {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	z-index: 1;
+	height: 1.2rem;
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	transform: translate(-50%, -55%);
+}
+
+.eq i {
+	width: 3px;
+	height: 100%;
+	border-radius: 2px;
+	background: #fff;
+	transform-origin: bottom;
+	animation: eq 0.8s ease-in-out infinite alternate;
+}
+
+.eq i:nth-child(2) {
+	animation-delay: -0.35s;
+}
+
+.eq i:nth-child(3) {
+	animation-delay: -0.6s;
+}
+
+.previewTag {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.15rem 0.55rem;
+	border-radius: 999px;
+	font-size: 0.6rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	line-height: 1.5;
+	white-space: nowrap;
+	color: #a5f3fc;
+	background: rgba(34, 211, 238, 0.16);
+	box-shadow: 0 6px 16px rgba(34, 211, 238, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.previewTag svg {
+	width: 0.6rem;
+	height: 0.6rem;
+	fill: currentColor;
+}
+
+.trackProgress {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	z-index: 1;
+	height: 2px;
+	background: var(--play);
+	box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+	transition: width 0.25s linear;
+	pointer-events: none;
+}
+
+.placeholder {
+	margin: 0;
+	padding: 1.1rem 1.2rem;
+	border-radius: 1.25rem;
+	font-size: 0.85rem;
+	color: var(--text-3);
+	background: var(--glass);
+	box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* ---------- manual entry ---------- */
+
+.entry {
+	margin-top: 0.5rem;
+}
+
+.entryToggle {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	padding: 0.95rem 0.25rem;
+	font-size: 0.88rem;
+	font-weight: 600;
+	color: var(--text-2);
+	transition: color 0.2s;
+}
+
+.entryToggle:hover {
+	color: var(--text);
+}
+
+.entryToggle > svg:first-child {
+	width: 1.6rem;
+	height: 1.6rem;
+	padding: 0.3rem;
+	border-radius: 999px;
+	color: var(--play-ink);
+	background: var(--play);
+	box-shadow: 0 6px 16px rgba(139, 92, 246, 0.35);
+}
+
+.entryChevron {
+	width: 1rem;
+	height: 1rem;
+	margin-left: auto;
+	transition: transform 0.25s var(--ease-out);
+}
+
+.entryToggle[aria-expanded='true'] .entryChevron {
+	transform: rotate(180deg);
+}
+
+.entryPanel {
+	position: relative;
+	padding: 0.9rem;
+	border-radius: 1.25rem;
+	background: rgba(15, 23, 42, 0.5);
+	box-shadow: inset 0 0 0 1px var(--edge), 0 20px 50px rgba(0, 0, 0, 0.35);
+	-webkit-backdrop-filter: blur(40px);
+	backdrop-filter: blur(40px);
+	animation: rise 0.35s var(--ease-out) both;
+}
+
+.textarea {
+	display: block;
+	width: 100%;
+	min-height: 7rem;
+	padding: 0.85rem 1rem;
+	border: 0;
+	border-radius: 0.875rem;
+	resize: vertical;
+	background: rgba(0, 0, 0, 0.25);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+	color: var(--text);
+	font: inherit;
+	/* 16px keeps iOS Safari from zooming in on focus */
+	font-size: 16px;
+	line-height: 1.7;
+	transition: box-shadow 0.3s, background-color 0.3s;
+}
+
+.textarea::placeholder {
+	color: rgba(148, 163, 184, 0.5);
+}
+
+.textarea:focus {
+	outline: none;
+	background: rgba(0, 0, 0, 0.35);
+	box-shadow: inset 0 0 0 1px rgba(147, 112, 219, 0.5), 0 0 0 3px rgba(147, 112, 219, 0.1), 0 0 20px rgba(147, 112, 219, 0.1);
+}
+
+.entryFooter {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-top: 0.75rem;
+}
+
+.entryHint {
+	margin: 0;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	color: var(--text-3);
+}
+
+.smallButton {
+	flex: none;
+	height: 2.5rem;
+	padding: 0 1.15rem;
+	border-radius: 999px;
+	background: var(--play);
+	color: var(--play-ink);
+	font-size: 0.85rem;
+	font-weight: 800;
+	box-shadow: var(--play-glow);
+	transition: opacity 0.2s, transform 0.15s;
+}
+
+.smallButton:disabled {
+	opacity: 0.35;
+	box-shadow: none;
+}
+
+.smallButton:active:not(:disabled) {
+	transform: scale(0.97);
+}
+
+/* ---------- dock ---------- */
+
+.dock {
+	position: sticky;
+	bottom: 0;
+	z-index: 20;
+	margin-top: auto;
+	padding: 2rem 0 calc(1rem + env(safe-area-inset-bottom));
+	/* Fade in over the top padding only, so text in the dock never sits on top of list rows */
+	background: linear-gradient(to bottom, rgba(10, 14, 39, 0), rgba(10, 14, 39, 0.97) 1.5rem);
+	/* Only the controls take clicks; the fade above them must not block the list */
+	pointer-events: none;
+}
+
+.dockInner {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	pointer-events: auto;
+}
+
+.dockStatus {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	color: var(--text-2);
+}
+
+.progress {
+	height: 4px;
+	overflow: hidden;
+	border-radius: 99px;
+	background: rgba(148, 163, 184, 0.15);
+}
+
+.progressBar {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--play);
+	box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+	transition: width 0.35s var(--ease-out);
+}
+
+.progress[data-indeterminate] .progressBar {
+	width: 38%;
+	animation: indeterminate 1.3s ease-in-out infinite;
+}
+
+.dockActions {
+	display: flex;
+	gap: 0.55rem;
+}
+
+.primary,
+.secondary {
+	position: relative;
+	overflow: hidden;
+	height: 3.5rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.55rem;
+	border-radius: 999px;
+	font-size: 1rem;
+	font-weight: 800;
+	letter-spacing: 0.01em;
+	transition: transform 0.25s var(--ease-out), box-shadow 0.25s, background-color 0.2s, color 0.2s;
+}
+
+/* The player's play button, stretched into a pill */
+.primary {
+	flex: 1;
+	min-width: 0;
+	background: var(--play);
+	color: var(--play-ink);
+	box-shadow: var(--play-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.primary::before {
+	content: '';
+	position: absolute;
+	inset: -50%;
+	background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60%);
+	animation: glint 3.2s ease-in-out infinite;
+	pointer-events: none;
+}
+
+.primary:hover:not(:disabled) {
+	transform: translateY(-2px);
+	box-shadow: 0 20px 40px rgba(139, 92, 246, 0.5), 0 0 50px rgba(34, 211, 238, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.primary:disabled {
+	background: rgba(30, 41, 82, 0.65);
+	color: var(--text-2);
+	box-shadow: inset 0 0 0 1px var(--edge-strong);
+}
+
+.primary:disabled::before {
+	display: none;
+}
+
+.secondary {
+	flex: none;
+	padding: 0 1.25rem;
+	color: var(--text);
+	background: rgba(255, 255, 255, 0.05);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 32px rgba(0, 0, 0, 0.3);
+	-webkit-backdrop-filter: blur(20px);
+	backdrop-filter: blur(20px);
+}
+
+.secondary:hover:not(:disabled) {
+	transform: translateY(-2px);
+	background: rgba(147, 112, 219, 0.14);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+.secondary:disabled {
+	opacity: 0.5;
+}
+
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled) {
+	transform: translateY(0) scale(0.985);
+}
+
+.primary svg,
+.secondary svg {
+	position: relative;
+	flex: none;
+	width: 1.15rem;
+	height: 1.15rem;
+}
+
+.notice {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	padding: 0.8rem 0.75rem 0.8rem 0.95rem;
+	border-radius: 1.1rem;
+	background: rgba(23, 27, 58, 0.92);
+	box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.3), 0 16px 40px rgba(0, 0, 0, 0.4);
+	-webkit-backdrop-filter: blur(20px);
+	backdrop-filter: blur(20px);
+	font-size: 0.82rem;
+	line-height: 1.6;
+	animation: rise 0.3s var(--ease-out) both;
+}
+
+.notice[data-tone='error'] {
+	box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.4), 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+.notice > svg {
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	margin-top: 0.2rem;
+	color: var(--amber);
+}
+
+.notice[data-tone='error'] > svg {
+	color: var(--rose);
+}
+
+.notice p {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: #e2e8f0;
+}
+
+.noticeClose {
+	flex: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	margin: -0.2rem -0.2rem 0 0;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	color: var(--text-3);
+}
+
+.noticeClose:hover {
+	color: var(--text);
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.noticeClose svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.toast {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+	border-radius: 999px;
+	background: rgba(30, 41, 82, 0.92);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+	-webkit-backdrop-filter: blur(20px);
+	backdrop-filter: blur(20px);
+	font-size: 0.85rem;
+	font-weight: 500;
+	color: #e2e8f0;
+	animation: rise 0.3s var(--ease-out) both;
+}
+
+.toast > span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.toastAction {
+	flex: none;
+	height: 2.25rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0 0.95rem;
+	border-radius: 999px;
+	font-weight: 800;
+	color: var(--play-ink);
+	background: var(--play);
+	box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
+}
+
+.toastAction svg {
+	width: 0.95rem;
+	height: 0.95rem;
+}
+
+/* ---------- whole-window drop target ---------- */
+
+.dropOverlay {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	display: grid;
+	place-items: center;
+	padding: 1.5rem;
+	background:
+		radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.28), transparent 55%),
+		rgba(10, 14, 39, 0.86);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	pointer-events: none;
+	animation: fade 0.15s ease-out both;
+}
+
+.dropOverlayInner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 1.25rem;
+	font-weight: 800;
+	text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.dropOverlayInner .orb {
+	width: 7rem;
+	height: 7rem;
+	margin-bottom: 1.25rem;
+}
+
+/* ---------- wide screens: images left, tracklist right ---------- */
+
+@media (min-width: 60rem) {
+	.frame[data-split] {
+		max-width: 72rem;
+		padding: 0 2.5rem;
+	}
+
+	.layout[data-split] {
+		display: grid;
+		grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+		gap: 0 3.5rem;
+		align-items: start;
+	}
+
+	.layout[data-split] .sheet {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.frame[data-split] .dockInner {
+		width: min(100%, 30rem);
+		margin-left: auto;
+	}
+}
+
+/* ---------- motion ---------- */
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+@keyframes fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes tileIn {
+	from {
+		opacity: 0;
+		transform: scale(0.94);
+	}
+}
+
+@keyframes rowIn {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@keyframes aurora {
+	0%,
+	100% {
+		background-position: 0% 0%;
+	}
+
+	50% {
+		background-position: 100% 100%;
+	}
+}
+
+@keyframes sheen {
+	0%,
+	100% {
+		transform: translateX(-30%);
+	}
+
+	50% {
+		transform: translateX(30%);
+	}
+}
+
+@keyframes ripple {
+	from {
+		opacity: 0.85;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(1.9);
+	}
+}
+
+@keyframes glint {
+	from {
+		transform: translateX(-100%);
+	}
+
+	to {
+		transform: translateX(100%);
+	}
+}
+
+@keyframes eq {
+	from {
+		transform: scaleY(0.3);
+	}
+
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes scan {
+	to {
+		transform: translateY(223%);
+	}
+}
+
+@keyframes indeterminate {
+	from {
+		transform: translateX(-100%);
+	}
+
+	to {
+		transform: translateX(270%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.studio *,
+	.studio *::before,
+	.studio *::after {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+	}
+
+	.scanline,
+	.orbRing,
+	.primary::before,
+	.orbCore::before,
+	.dropzone::after {
+		display: none;
+	}
+}

@@ -15,7 +15,7 @@ export async function identifySongsFromImages(imagesBase64: string[]): Promise<{
 			const errorData = await response.json();
 			console.error("Gemini API Error Details:", JSON.stringify(errorData, null, 2));
 
-			const errorMessage = errorData.error?.message || errorData.error?.status || 'Unknown API error';
+			const errorMessage = typeof errorData.error === 'string' ? errorData.error : errorData.error?.message || errorData.error?.status || 'Unknown API error';
 			throw new Error(`Gemini API Error: ${errorMessage}`);
 		}
 

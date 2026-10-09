@@ -233,7 +233,7 @@ export default function PlaylistSelector({ userId, onSelect, onClose }: Playlist
 													{playlist.name}
 												</div>
 												<div style={{ fontSize: '12px', color: '#64748b' }}>
-													{playlist.tracks.total} tracks
+													{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks
 												</div>
 											</div>
 										</button>

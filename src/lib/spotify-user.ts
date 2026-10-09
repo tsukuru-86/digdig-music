@@ -1,4 +1,4 @@
-import { SpotifyTrack } from './spotify';
+import { spotifyError } from './spotify-error';
 
 interface SpotifyUser {
 	id: string;
@@ -11,7 +11,8 @@ export interface SpotifyPlaylist {
 	id: string;
 	name: string;
 	images: { url: string }[];
-	tracks: { total: number };
+	tracks?: { total: number };
+	items?: { total: number };
 }
 
 interface AuthTokens {
@@ -59,7 +60,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<string> 
 	if (currentTokens) {
 		saveTokens({
 			...data,
-			refresh_token: currentTokens.refresh_token // Keep old refresh token if not rotated
+			refresh_token: data.refresh_token || currentTokens.refresh_token
 		});
 	}
 
@@ -99,21 +100,21 @@ export async function getUserPlaylists(userId: string): Promise<SpotifyPlaylist[
 	const token = await getValidAccessToken();
 	if (!token) throw new Error('Not authenticated');
 
-	const response = await fetch(`https://api.spotify.com/v1/users/${userId}/playlists?limit=50`, {
+	const response = await fetch('https://api.spotify.com/v1/me/playlists?limit=50', {
 		headers: { 'Authorization': `Bearer ${token}` }
 	});
 
-	if (!response.ok) throw new Error('Failed to fetch playlists');
+	if (!response.ok) throw await spotifyError(response);
 	const data = await response.json();
 	// Filter for playlists the user can edit (usually their own or collaborative)
-	return data.items.filter((p: any) => p.owner.id === userId || p.collaborative);
+	return data.items.filter((p: any) => p && (p.owner?.id === userId || p.collaborative));
 }
 
 export async function createPlaylist(userId: string, name: string): Promise<SpotifyPlaylist> {
 	const token = await getValidAccessToken();
 	if (!token) throw new Error('Not authenticated');
 
-	const response = await fetch(`https://api.spotify.com/v1/users/${userId}/playlists`, {
+	const response = await fetch('https://api.spotify.com/v1/me/playlists', {
 		method: 'POST',
 		headers: {
 			'Authorization': `Bearer ${token}`,
@@ -126,7 +127,7 @@ export async function createPlaylist(userId: string, name: string): Promise<Spot
 		})
 	});
 
-	if (!response.ok) throw new Error('Failed to create playlist');
+	if (!response.ok) throw await spotifyError(response);
 	return await response.json();
 }
 
@@ -134,7 +135,7 @@ export async function addTracksToPlaylist(playlistId: string, uris: string[]) {
 	const token = await getValidAccessToken();
 	if (!token) throw new Error('Not authenticated');
 
-	const response = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+	const response = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
 		method: 'POST',
 		headers: {
 			'Authorization': `Bearer ${token}`,
@@ -145,5 +146,5 @@ export async function addTracksToPlaylist(playlistId: string, uris: string[]) {
 		})
 	});
 
-	if (!response.ok) throw new Error('Failed to add tracks');
+	if (!response.ok) throw await spotifyError(response);
 }

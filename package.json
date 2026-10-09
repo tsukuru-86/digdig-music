@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:local": "next dev -p 3001 -H 127.0.0.1"
   },
   "dependencies": {
     "@vercel/analytics": "^1.6.1",

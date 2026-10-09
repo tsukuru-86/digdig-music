@@ -1,3 +1,5 @@
+import { spotifyError } from './spotify-error';
+
 export interface SpotifyTrack {
   id: string;
   name: string;
@@ -60,7 +62,7 @@ export async function searchArtist(accessToken: string, artistName: string): Pro
   });
 
   if (!response.ok) {
-    throw new Error('Failed to search artist');
+    throw await spotifyError(response);
   }
 
   const data = await response.json();
@@ -95,7 +97,7 @@ export async function searchTrack(accessToken: string, query: string): Promise<S
   });
 
   if (!response.ok) {
-    throw new Error('Failed to search track');
+    throw await spotifyError(response);
   }
 
   const data = await response.json();
